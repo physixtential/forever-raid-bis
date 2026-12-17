@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forever raid BiS by spec</title>
+<meta name="claude:search" content="A WoW Forever raid gear tool after the December 2026 raids (Hyjal Summit, The Barrow Deeps, Onyxia's Lair). Raid loot mode: for each raid, every drop with the DPS specs whose simulated best set includes it and how much DPS it is worth there, as class-colored bars. BiS sets mode: every DPS spec's simulated best gear, all of its builds side by side, slot by slot. Stats mode: charts and facts across all the simulations (build ranking, most valuable items, sources, tier pieces). Items show icons and in-game tooltips. Dark app layout with a sidebar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130f1a);--band:light-dark(#f3eff8,#1a1424);--panel:light-dark(#faf8fc,#181221);--ink:light-dark(#1a1520,#ece6f3);--mute:light-dark(#5d5568,#a69db3);--line:light-dark(#ddd5e6,#2e2640);--epic:light-dark(#7a1fc2,#c27bff);--rare:light-dark(#0057b8,#4aa3ff);--unc:light-dark(#1a7f1a,#3fdc3f);--com:light-dark(#333,#ddd);--warn:light-dark(#a14d00,#ffb15c);--cc:#c27bff;--top:56px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--top) + 8px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--epic);outline-offset:2px}
+.q2{color:var(--unc)}.q3{color:var(--rare)}.q4{color:var(--epic)}.q1,.q0{color:var(--com)}.q5{color:#ff8000}
+.it a{font-weight:600;text-decoration:none}.it a:hover{text-decoration:underline}
+.mute{color:var(--mute)}.fx{color:var(--warn)}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--band);border-bottom:1px solid var(--line)}
+.brand{font:700 19px Cinzel,serif;white-space:nowrap;text-decoration:none}
+.modes{display:flex;gap:4px}
+.modes a{display:flex;align-items:center;min-height:38px;padding:0 14px;border-radius:8px;font-weight:700;text-decoration:none;color:var(--mute)}
+.modes a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -3px 0 var(--epic)}
+.find{margin-inline-start:auto;flex:0 1 340px}
+.find input{width:100%;font:15px "Source Sans 3",sans-serif;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.find{position:relative}.addnote{position:absolute;top:100%;left:0;font-size:12.5px;color:var(--unc);white-space:nowrap}
+.pill{font-size:13px;padding:2px 8px;border-radius:999px;border:1px solid var(--epic);white-space:nowrap}
+/* layout */
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - var(--top))}
+.app.wide{grid-template-columns:minmax(0,1fr)}
+.side{position:sticky;top:var(--top);height:calc(100vh - var(--top));overflow:auto;border-inline-end:1px solid var(--line);background:var(--panel);padding:10px 8px 24px}
+.side h3{font:700 12px "Source Sans 3",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 8px 4px}
+.side a{display:flex;align-items:center;gap:8px;min-height:32px;padding:2px 8px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px}
+.side a:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.side a[aria-current=true]{background:color-mix(in srgb,var(--epic) 18%,transparent);box-shadow:inset 3px 0 0 var(--epic)}
+.side a .n{margin-inline-start:auto;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.side a .n.hot{color:var(--ink);font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.si{--s:20px;display:inline-block;flex:none;width:var(--s);height:var(--s);vertical-align:middle;border-radius:4px;box-shadow:0 0 0 1px var(--c,#555);background:#000 url(specicons.jpg) no-repeat;background-size:calc(var(--s)*21) var(--s);background-position:calc(var(--i)*var(--s)*-1) 0}
+.pc .si{--s:16px;margin-inline-end:2px;align-self:center}
+h1 .si{--s:30px;margin-inline-end:10px;vertical-align:-5px}
+h3 .si{--s:22px;margin-inline-end:8px}
+.side .cls{color:var(--c);font:700 13px "Source Sans 3",sans-serif;margin:10px 8px 0}
+.side .sp{padding-inline-start:12px}
+.side a .si{margin-inline-end:2px}
+small .si{--s:14px}
+main{padding:14px 20px 40px;max-width:1500px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 10px}
+.head h1{font:700 clamp(20px,2.4vw,26px)/1.15 Cinzel,serif;margin:0;color:var(--cc)}
+.head .sub{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);font-style:italic;padding:16px 0}
+/* loot rows */
+.drops{border-top:1px solid var(--line)}
+.drop{display:grid;grid-template-columns:auto minmax(220px,290px) 1fr auto;gap:6px 14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}
+.drop .di{display:flex;flex-direction:column}
+.drop .sub{font-size:12.5px;color:var(--mute);padding-inline-start:46px;margin-top:-4px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.pc{--w:0%;display:inline-flex;align-items:baseline;gap:6px;min-width:150px;max-width:260px;padding:3px 8px;border-radius:5px;border-inline-start:3px solid var(--c);background:linear-gradient(to right,color-mix(in srgb,var(--c) 34%,transparent) var(--w),color-mix(in srgb,var(--ink) 4%,transparent) var(--w));font-size:14px;line-height:1.25}
+.pc b{font-weight:600;white-space:nowrap;flex:1}
+.pc i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.pc.near{opacity:.62;background:none;border-inline-start-style:dashed}
+.pc.sp{min-width:0}
+.drop:not(.open) .chips .pc:nth-child(n+7){display:none}
+.none2{font-size:14px;color:var(--mute)}
+.tg{font-size:13px;min-height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;white-space:nowrap}
+.drop.open .tg{border-color:var(--epic)}
+.dx{grid-column:1/-1;display:none;padding:6px 0 4px 46px;font-size:13.5px}
+.drop.open .dx{display:block}
+.dx h4{font:700 12px "Source Sans 3",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:8px 0 4px}
+.dx h4:first-child{margin-top:0}
+.allp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:1px 16px}
+.allp span{display:flex;gap:6px}.allp em{font-style:normal;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.neg{color:var(--mute)}
+.scale{font-size:12.5px;color:var(--mute)}
+.dropped{display:flex;align-items:center;justify-content:center;width:30px;height:30px;cursor:pointer;border-radius:6px}
+.dropped input{width:20px;height:20px;accent-color:var(--unc);cursor:pointer}
+.drop.inpool,.plist tr.inpool{background:color-mix(in srgb,var(--unc) 8%,transparent)}
+.inp{font-size:11.5px;padding:0 5px;border-radius:4px;border:1px solid var(--unc);color:var(--unc);white-space:nowrap}
+.btabs2{display:inline-flex;gap:4px}
+.btabs2 button{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btabs2 button[aria-pressed=true]{border-color:var(--epic);box-shadow:inset 0 -3px 0 var(--epic)}
+table.bypl{width:100%;border-collapse:collapse}
+.bypl th{text-align:start;width:170px;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-weight:700}
+.bypl th a{text-decoration:none}
+.bypl th .bs{display:block;font-size:12px;color:var(--mute);font-weight:400;padding-inline-start:15px}
+.bypl td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.pc.pi{width:250px}
+.pc .ic{--s:16px!important;border-radius:3px!important;margin:0 4px 0 0!important}
+.pc .it a{font-weight:600}
+/* player view */
+.plist{width:100%;border-collapse:collapse}
+.plist td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.plist td.g{width:150px}
+.bar{height:16px;border-radius:3px;background:var(--c);min-width:3px}
+.plist .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* bis grid */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 8px;font-size:14px}
+.tools label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.tools input{width:17px;height:17px;accent-color:var(--epic)}
+.legend{font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;background:color-mix(in srgb,var(--cc) 16%,transparent);box-shadow:inset 3px 0 0 var(--cc);margin-inline-end:4px}
+.btabs{display:none;gap:4px;margin:0 0 8px;flex-wrap:wrap}
+.btabs button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btabs button[aria-pressed=true]{border-color:var(--cc);box-shadow:inset 0 -3px 0 var(--cc)}
+.gridwrap{overflow:visible}
+table.grid{width:100%;border-collapse:collapse;table-layout:fixed}
+.grid th,.grid td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.grid thead th{position:sticky;top:var(--top);z-index:5;background:var(--bg);border-bottom:2px solid var(--line);vertical-align:bottom}
+.grid th.sl{width:86px;font-size:13px;color:var(--mute);font-weight:600;padding-top:12px}
+.grid thead .bl{font:700 15px "Source Sans 3",sans-serif;display:block}
+.grid thead .bd{font:700 20px "Source Sans 3",sans-serif;color:var(--cc)}
+.grid thead .bs{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.grid td.diff{background:color-mix(in srgb,var(--cc) 9%,transparent);box-shadow:inset 3px 0 0 var(--cc)}
+.gi+.gi{margin-top:4px}
+.gi .it{display:block;line-height:1.2}
+.gm{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-start:46px;margin-top:-6px}
+.nb{display:block;font-size:12.5px;color:var(--mute);padding-inline-start:46px;line-height:1.35}
+.nb .it a{font-weight:400}
+.nb .ic,.dx .ic,.allp .ic{--s:18px!important;border-radius:3px!important;margin:1px 4px 1px 0!important}
+.soon{font-size:11.5px;padding:0 5px;border-radius:4px;border:1px solid #c98a1b;color:#c98a1b;margin-inline-end:6px;white-space:nowrap;vertical-align:1px}
+.nf{font-size:11.5px;padding:0 5px;border-radius:4px;border:1px solid var(--warn);color:var(--warn);font-weight:600}
+details.more{margin:16px 0 0;border-top:1px solid var(--line)}
+details.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.cfg dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:3px 10px}.cfg dt{font-weight:700}.cfg dd{margin:0;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 20px;font-size:13.5px}
+.cols h4{margin:4px 0;font-size:14px}
+.cols ul{margin:4px 0;padding-inline-start:18px;color:var(--mute)}
+.mini{border-collapse:collapse;width:100%;margin:4px 0 8px}
+.mini td{padding:3px 6px;border-bottom:1px solid var(--line)}
+.mini td.n{text-align:end;font-variant-numeric:tabular-nums}
+.mini tr.win td{font-weight:700;color:var(--cc)}
+.mini .ic{--s:18px!important;margin:1px 4px 1px 0!important}
+/* search results */
+.res{border-top:1px solid var(--line)}
+.res>div{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:4px 14px;padding:6px 4px;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
+/* changes */
+.chg{border-top:1px solid var(--line);padding:12px 0 6px}
+.chg h2{font:700 18px Cinzel,serif;margin:0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.chg h2 time{font:600 14px "Source Sans 3",sans-serif;color:var(--mute)}
+.chg>p{margin:4px 0 8px;color:var(--mute);max-width:90ch;font-size:14px}
+.cs{margin:6px 0 10px;padding-inline-start:12px;border-inline-start:3px solid var(--c)}
+.cs h3{margin:0;font-size:15px;color:var(--c)}
+.cb{margin:4px 0;font-size:14px}
+.cb .dd{font-weight:700;font-variant-numeric:tabular-nums}
+.cb .up{color:var(--unc)}.cb .dn{color:var(--warn)}
+.cb ul{margin:2px 0;padding-inline-start:18px}.cb li{margin:1px 0}
+.cb .ic{--s:18px!important;border-radius:3px!important;margin:1px 4px 1px 0!important}
+.cb s{color:var(--mute)}
+.last{margin:-4px 0 10px;font-size:13.5px;color:var(--mute)}
+.simd{margin:-4px 0 4px;font-size:13px;color:var(--mute);padding-inline-start:16px;position:relative;max-width:110ch}
+.simd::before{content:"";position:absolute;left:2px;top:.45em;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.simd.ok::before{background:var(--unc)}
+.last a{color:var(--ink)}
+/* stats */
+.app.wide .side{display:none}
+.st h2{font:700 19px/1.2 Cinzel,serif;margin:0 0 4px;text-wrap:balance}
+.st section{border-top:1px solid var(--line);padding:18px 0 6px;margin-top:18px}
+.st p{margin:0 0 10px;max-width:80ch;color:var(--mute);font-size:14px}
+.kf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;margin:6px 0 0}
+.kf b{display:block;font-size:clamp(26px,3vw,36px);line-height:1.1;font-weight:700}
+.kf span{display:block;font-size:14px;line-height:1.35}.kf small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
+.sb{display:grid;grid-template-columns:var(--lw,200px) minmax(0,1fr) var(--vw,64px);gap:0 12px;align-items:center;min-height:30px;font-size:14px;line-height:1.25;padding:3px 0}
+.sb .l{overflow-wrap:break-word}.sb .l small{display:block;font-size:12.5px;color:var(--mute)}
+.sb .l a{text-decoration:none;font-weight:600}.sb .l a:hover{text-decoration:underline}
+.sb .l .ic{--s:22px!important;margin:0 6px 0 0!important}
+.sb .t{display:flex;height:14px}
+.sb .t i{height:100%;width:var(--w);background:var(--c,var(--epic));border-radius:0 4px 4px 0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+.sb .t i.was{background:color-mix(in srgb,var(--c) 32%,transparent);border-radius:0;margin-inline-end:2px}
+.sb .v{text-align:end;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.sb .v small{font-weight:400;color:var(--mute);font-size:13px}
+.facts{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px}
+.facts li{font-size:15px;max-width:62ch}.facts b{display:block}.facts .ic{--s:18px!important;border-radius:3px!important;margin:1px 4px 1px 0!important}
+/* about */
+.about{max-width:80ch}
+.about h2{font:700 20px Cinzel,serif;margin:18px 0 6px}
+.about ul{padding-inline-start:20px;color:var(--mute)}.about li{margin:4px 0}.about b{color:var(--ink)}
+#tip{position:fixed;z-index:50;display:none;pointer-events:none}#tip.on{display:block}
+.ic{--s:36px;display:inline-block;width:calc(var(--s) + 2px);height:calc(var(--s) + 2px);margin:2px 8px 2px 0;vertical-align:middle;border:1px solid currentColor;border-radius:4px;background:#000 url(icons.jpg) no-repeat;background-size:calc(var(--s)*32) auto;background-position:calc(var(--x)*var(--s)*-1) calc(var(--y)*var(--s)*-1);background-origin:content-box}
+@media(max-width:820px){
+  :root{--top:96px}
+  .top{flex-wrap:wrap;height:auto;min-height:var(--top);padding:6px 10px;gap:6px 10px}
+  .find{flex:1 1 100%;order:3}
+  .app,.app.wide{grid-template-columns:minmax(0,1fr)}
+  .brand{font-size:16px}.modes a{padding:0 9px;min-height:34px}
+  .side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:6px;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .side h3,.side .cls{display:none}
+  .side a{white-space:nowrap;border:1px solid var(--line);flex:none}
+  .side .sp{padding-inline-start:8px}
+  main{padding:10px 10px 30px}
+  .kf{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.facts{grid-template-columns:minmax(0,1fr)}
+  .sb{--lw:132px!important;gap:0 8px}.sb.b{--vw:104px!important}
+  .drop{grid-template-columns:auto minmax(0,1fr) auto}
+  .pc.pi{width:100%}
+  .bypl th{width:110px}
+  .drop .chips{grid-column:1/-1;grid-row:2}
+  .pc{width:calc(50% - 2px)}
+  .dx{padding-inline-start:0}
+  .btabs{display:flex}
+  .grid .off{display:none}
+  .grid th.sl{width:64px}
+  .grid thead th{top:0;position:static}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#">Forever Raid BiS</a>
+  <nav class="modes" aria-label="Mode">
+    <a href="#hyjal-loot" data-m="loot">Raid loot</a>
+    <a href="#bis" data-m="bis">BiS sets</a>
+    <a href="#changes" data-m="changes">Changes</a>
+    <a href="#stats" data-m="stats">Stats</a>
+    <a href="#about" data-m="about">About</a>
+  </nav>
+  <span id="livepill"></span>
+  <div class="find"><input id="q" type="search" autocomplete="off" aria-label="Search"><span id="addnote" class="addnote" role="status"></span></div>
+</header>
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="Navigation"></aside>
+  <main id="main"><p class="empty">Loading…</p></main>
+</div>
+<template id="abouttpl">
+<div class="about">
+<div class="head"><h1>About these numbers</h1></div>
+<h2>Raid loot</h2>
+<ul>
+<li><b>Chips:</b> each drop lists the DPS specs that have it in their best set, in class colors. The number is what the item is worth there: the DPS that best set loses without it. A full bar is 30 DPS or more. "BiS" alone means it's in the set but worth under half a DPS.</li>
+<li><b>Faded chips</b> are specs that don't have it in their best set but come within 5 DPS of it with the item swapped in; the number is how far short.</li>
+<li>No player's own gear is used. A raid leader weighs who is closest to their spec's best set.</li>
+<li><b>Details</b> on each drop: every spec it's best for and how much it adds, the closest other specs, and the boss that drops it.</li>
+<li><b>Specs</b> in the sidebar: every drop of the raid that's in or near that spec's best set, one column per build.</li>
+<li>Tanks and healers aren't ranked: the simulation ranks gear by damage only.</li>
+<li><b>Tonight's pool:</b> check the box in front of each item that dropped, or type part of its name in the search box and press Enter to add the top match. The pool shows only those items, by item or by spec (which pool items are in each spec's best set). It's kept in your browser; "Copy link to this pool" gives a link that opens the same pool for someone else.</li>
+<li><b>Raids:</b> Hyjal Summit, The Barrow Deeps and Onyxia's Lair each have their own list and pool; pick one at the top of the sidebar.</li>
+<li><b>Head of Onyxia:</b> listed as one Onyxia drop. Its winner picks one quest reward: Onyxia Tooth Pendant, Dragonslayer's Signet or Onyxia Blood Talisman. Each spec's number is for the reward in its best set, named in Details.</li>
+<li>Search finds any drop of the three raids by name (for tier, the token's name or any piece it turns into, like "Shoulders of Glory"), or a spec by name. Drops from another raid show that raid's name.</li>
+</ul>
+<h2>BiS sets</h2>
+<ul>
+<li>For each DPS spec, the full gear set that did the most damage in a WoWSims Forever simulation, counting all gear: raid drops from Hyjal Summit, The Barrow Deeps and Onyxia's Lair, and everything else. All of a spec's builds are side by side; shaded cells are slots where the builds differ.</li>
+<li><b>How a set is found:</b> the simulation tries every allowed item in every slot, along with set bonuses, simulates the best few items for each slot in every combination, keeps the best set and repeats until nothing beats it by more than the margin of error. Enchants are tried the same way. Every mix of each item set's pieces is also tried.</li>
+<li><b>± after a number:</b> how far the true value could be from it (two standard errors). On an item's value or a next-best gap it is the error of the difference between two sims that use the same 12,500 fights, so a gap smaller than its ± is a tie. On a set's DPS it is the error of that set's average over the 12,500 fights.</li>
+<li><b>PvP gear</b> is left out of the sets. Where swapping one PvP item into a set adds DPS, the spec page says so under its title.</li>
+<li><b>Next best:</b> the two best other items for a slot and how much DPS each gives up, each tried in the full set one at a time. Slots holding a set piece whose bonus is active show none, since changing them breaks the bonus.</li>
+<li><b>Allowed gear:</b> rare quality or better, from a WoW Forever source open to Alliance and the class, including the raid tier 1 gloves and legs (item level 70 and 72), though no boss has been seen dropping their tokens yet (marked "raid version may not be available yet"). Each class's tier 1 shoulders, gloves, legs and boots also have a crafted version: item level 60, made with Blacksmithing, Leatherworking or Tailoring at 300, counting toward the same set bonus, but only one crafted tier piece can be worn at a time (two with the Rousing Seed Pod). The simulation tries those too; no best set ends up wearing one. Items a spec's professions can't use or make are left out. No PvP gear and no items with random stats.</li>
+</ul>
+<h2>Simulation settings</h2>
+<ul>
+<li>WoWSims Forever <span data-f="ver"></span>, run with the same bulk simulator WoWSims' website uses, over 12,500 fights per set at level 60, using WoWSims' preset talents, rotation, buffs, consumables and professions for each spec. Procs, on-use effects and set bonuses all count.</li>
+<li>One boss with no creature type, so items that only work against one type (Humanoid, Dragonkin…) get no credit.</li>
+<li>Alliance only. Druids use High Order Skyborne. Specs whose website default is a Horde race use Night Elf (hunter), Dwarf (shaman) or Human (warlock, warrior).</li>
+<li>A set holds at most one crafted tier 1 piece: wearing a second needs the Rousing Seed Pod, which the simulation doesn't model.</li>
+<li>Results updated <span data-f="upd"></span>.</li>
+</ul>
+<h2>Data for addons and tools</h2>
+<p>Everything this page shows is in one file, <a href="bis-data.json" target="_blank" rel="noopener">bis-data.json</a>, rebuilt with every update: each build's best set with item, enchant and build ids, next-best items, PvP upgrades and sim settings; every raid drop with its DPS value for each build and its ±; and the change history. Field meanings are in the file's <code>about</code> section. Its <code>schema</code> number goes up only when a field is renamed or removed.</p>
+</div>
+</template>
+<script>
+{
+const CLASS={WARRIOR:["Warrior","#C69B6D"],PALADIN:["Paladin","#F48CBA"],HUNTER:["Hunter","#AAD372"],ROGUE:["Rogue","#FFF468"],PRIEST:["Priest","#E8E8E8"],SHAMAN:["Shaman","#0070DD"],MAGE:["Mage","#3FC7EB"],WARLOCK:["Warlock","#8788EE"],DRUID:["Druid","#FF7C0A"]};
+const CBYNAME=Object.fromEntries(Object.values(CLASS).map(([n,c])=>[n,c]));
+const SPECS=[["WARRIOR","arms","Arms"],["WARRIOR","fury","Fury"],["PALADIN","retribution","Retribution"],["HUNTER","beastmastery","Beast Mastery"],["HUNTER","marksmanship","Marksmanship"],["HUNTER","survival","Survival (ranged)"],["HUNTER","survivalmelee","Survival (melee)"],["ROGUE","assassination","Assassination"],["ROGUE","combat","Combat"],["ROGUE","subtlety","Subtlety"],["PRIEST","shadow","Shadow"],["SHAMAN","elemental","Elemental"],["SHAMAN","enhancement","Enhancement"],["MAGE","arcane","Arcane"],["MAGE","fire","Fire"],["MAGE","frost","Frost"],["WARLOCK","affliction","Affliction"],["WARLOCK","demonology","Demonology"],["WARLOCK","destruction","Destruction"],["DRUID","balance","Balance"],["DRUID","feral","Feral (cat)"]].map(([c,k,n])=>({c,k,n,key:(c+"-"+k).toLowerCase()}));
+SPECS.forEach((x,i)=>x.i=i);
+const SK=k=>SPECS.find(x=>x.key===k);
+const si=(x,cls="")=>x?`<span class="si${cls}" style="--i:${x.i};--c:${CLASS[x.c][1]}" aria-hidden="true"></span>`:"";
+let BSP=null;
+const bspec=b=>{if(!BSP&&S){BSP={};for(const [k,v] of Object.entries(S.specs))for(const x of v)BSP[x.build]=SK(k)}return BSP&&BSP[b]};
+const FULL=30;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(x,d=1)=>{const v=(+x).toFixed(d);return /^-0(\.0+)?$/.test(v)?v.slice(1):v};  // never "-0.0"
+const pm=(m,b)=>m&&m[b]!=null&&m[b]>0?` ±${num(m[b])}`:"";  // error margin: two standard errors of the paired difference
+const sgn=x=>(x>0?"+":x<0?"−":"")+num(Math.abs(x));
+const fold=t=>String(t??"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const slug=t=>fold(t).replace(/ /g,"-");
+const url=id=>"https://www.wowhead.com/forever/item="+encodeURIComponent(id);
+const link=e=>e.tok?`<span class="it q4" style="font-weight:600">${esc(e.n)}</span>`:`<span class="it"><a class="q${+e.q||0}" href="${url(e.id)}" target="_blank" rel="noopener">${esc(e.n)}</a></span>`;
+const store=(k,v)=>{try{v===undefined?0:localStorage.setItem("raidbis-"+k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem("raidbis-"+k)}catch(e){return null}};
+let S=null,L=null,C=null,err={};
+const RAIDS=[["hyjal","Hyjal Summit"],["barrow-deeps","The Barrow Deeps"],["onyxia","Onyxia's Lair"]];
+const RN=k=>(RAIDS.find(r=>r[0]===k)||RAIDS[0])[1];
+const st={mode:null,raid:load("raid")||"hyjal",lview:"all",pool:new Set((load("pool")||"").split(".").filter(Boolean)),ptab:load("ptab")||"item",boss:load("boss"),player:null,spec:load("spec"),col:0,next:load("next")==="1",src:load("src")!=="0"};
+const bossName=b=>b==="boss not documented"?"Boss not known":b;
+const W=g=>Math.max(4,Math.min(100,g/FULL*100)).toFixed(0)+"%";
+
+/* ---------- raid loot ---------- */
+const bcol=b=>CBYNAME[L.builds[b]&&L.builds[b].c]||"#888";
+const NEAR=5;  // a build within this many DPS of its best set counts as close
+const bisOf=it=>Object.entries(it.w).map(([b,v])=>[b,v??0]).sort((a,c)=>c[1]-a[1]);
+const nearOf=it=>Object.entries(it.d).filter(([b,v])=>v>=-NEAR).sort((a,c)=>c[1]-a[1]);
+const specScore=it=>{const v=Object.values(it.w).map(x=>x??5);return v.length?1000+Math.max(...v):Math.max(-999,...Object.values(it.d))};
+const isBis=it=>Object.keys(it.w).length>0;
+const bname=b=>`${L.builds[b].c} ${L.builds[b].l}`;
+function specChips(it,only){
+  const ok=b=>!only||only.includes(b);
+  const bis=bisOf(it).filter(([b])=>ok(b)),near=nearOf(it).filter(([b])=>ok(b)).slice(0,only?99:Math.max(0,4-bis.length));
+  return bis.map(([b,v])=>`<span class="pc" style="--c:${bcol(b)};--w:${W(v)}" title="${esc(bname(b))}: in its best set, worth ${v<0.5?"about 0":"+"+num(v)}${pm(it.we,b)} DPS${it.pc&&it.pc[b]?" ("+esc(it.pc[b])+")":""}">${si(bspec(b))}<b>${esc(L.builds[b].l)}</b><i>${v<0.5?"BiS":"+"+num(v)}</i></span>`).join("")
+    +near.map(([b,v])=>`<span class="pc near" style="--c:${bcol(b)};--w:0%" title="${esc(bname(b))}: not in its best set; swapped in, ${num(Math.abs(v))}${pm(it.de,b)} DPS short${it.pc&&it.pc[b]?" ("+esc(it.pc[b])+")":""}">${si(bspec(b))}<b>${esc(L.builds[b].l)}</b><i>${Math.abs(v)<0.05?"±0":"−"+num(Math.abs(v))}</i></span>`).join("");
+}
+function subline(it,showRaid){
+  const n=Object.keys(it.w).length,m=[esc(it.slot)];
+  if(showRaid)m.push(`<b>${esc(it.raid)}</b>`);
+  if(n){const k=new Set(Object.keys(it.w).map(b=>bspec(b)||b)).size;m.push(`BiS for ${k} spec${k>1?"s":""}${n>k?` (${n} builds)`:""}`)}
+  return m.join(" · ");
+}
+function detail(it){
+  let h="";
+  const bis=bisOf(it),near=Object.entries(it.d).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const sp=(b,t)=>`<span>${si(bspec(b))}${esc(bname(b))}${it.pc&&it.pc[b]?` <span class="mute">${esc(it.pc[b])}</span>`:""}<em>${t}</em></span>`;
+  if(bis.length)h+=`<h4>In these specs' best sets (DPS lost without it)</h4><div class="allp">${bis.map(([b,v])=>sp(b,(v<0.5?"about 0":"+"+num(v))+pm(it.we,b))).join("")}</div>`;
+  if(near.length)h+=`<h4>${bis.length?"Other specs":"Closest specs"} (DPS short of their best set with it)</h4><div class="allp">${near.map(([b,v])=>sp(b,"−"+num(Math.abs(v))+pm(it.de,b))).join("")}</div>`;
+  if(!bis.length&&!near.length)h+=`<h4>Specs</h4><p class="mute" style="margin:0">${(it.u||[]).length?"Not close to any DPS spec's best set.":"No DPS spec can wear it."} Free for tanks, healers or off-spec.</p>`;
+  h+=`<h4>Drops from</h4><p class="mute" style="margin:0">${esc(bossName(it.boss))}</p>`;
+  if(it.al&&it.al.length)h+=`<h4>Turns into</h4><p class="mute" style="margin:0">${it.al.map(esc).join(", ")}</p>`;
+  return h;
+}
+function dropRow(it,showRaid){
+  const chips=specChips(it)||`<span class="none2">Not in any DPS spec's best set${(it.u||[]).length?"":"; no DPS spec can wear it"}</span>`;
+  const extra=Object.keys(it.w).length-6;
+  return `<div class="drop"><div class="di">${link(it)}<span class="sub">${subline(it,showRaid)}</span></div><div class="chips">${chips}</div><button type="button" class="tg" aria-expanded="false">${extra>0?`All ${Object.keys(it.w).length} builds`:"Details"}</button><div class="dx">${detail(it)}</div></div>`;
+}
+const R=()=>st.raid+"-loot";
+const setRaid=()=>{if(L)L.items=L.all.filter(x=>x.raid===RN(st.raid))};
+const inPool=it=>st.pool.has(String(it.id));
+const poolIds=()=>L.items.filter(inPool).map(x=>String(x.id));
+const savePool=()=>store("pool",[...st.pool].join("."));
+const specBuilds=k=>S&&S.specs[k]?S.specs[k].map(b=>b.build).filter(b=>L.builds[b]):[];
+const forSpec=(it,k)=>specBuilds(k).some(b=>b in it.w);
+function sideLoot(){
+  const pool=L.items.filter(inPool);
+  let h=`<h3>Raid</h3>`+RAIDS.map(([k,n])=>{const c=L.all.filter(x=>x.raid===n&&isBis(x)).length;return `<a href="#${k}-loot" aria-current="${st.raid===k}">${esc(n)}<span class="n" title="${c} drops are in at least one DPS spec's best set">${c}</span></a>`}).join("");
+  h+=`<h3>Loot</h3><a href="#${R()}" aria-current="${st.lview==="all"}">All drops<span class="n">${L.items.filter(isBis).length}</span></a><a href="#${R()}/pool" aria-current="${st.lview==="pool"}">Tonight's pool<span class="n${pool.length?" hot":""}">${pool.length||""}</span></a>`;
+  if(S){
+    h+=`<h3>Specs${pool.length?" (BiS drops in pool)":" (BiS drops)"}</h3>`+SPECS.filter(s=>specBuilds(s.key).length).map(s=>{const c=(pool.length?pool:L.items).filter(x=>forSpec(x,s.key)).length;return `<a href="#${R()}/s/${s.key}" aria-current="${st.lview==="spec"&&st.lspec===s.key}">${si(s)}${esc(s.n)} ${esc(CLASS[s.c][0])}<span class="n">${c||""}</span></a>`}).join("");
+  }
+  $("side").innerHTML=h;
+}
+const tick=it=>`<label class="dropped" title="Dropped tonight: add it to tonight's pool"><input type="checkbox" data-id="${esc(it.id)}"${inPool(it)?" checked":""} aria-label="Dropped: ${esc(it.n)}"></label>`;
+function dropRow2(it,showRaid){
+  return dropRow(it,showRaid).replace('<div class="drop">',`<div class="drop${inPool(it)?" inpool":""}" data-row="${esc(it.id)}">${tick(it)}`);
+}
+const scaleNote=`<span class="scale">Bar = DPS the item is worth in that spec's best set, full at ${FULL}+ · faded = not in its best set, DPS short</span>`;
+function allView(){
+  const its=[...L.items].sort((a,b)=>specScore(b)-specScore(a));
+  const yes=its.filter(isBis),no=its.filter(x=>!isBis(x));
+  return `<div class="head"><h1>${esc(RN(st.raid))} loot</h1><span class="sub">${yes.length} drops are in at least one DPS spec's best set · check what dropped to build tonight's pool</span>${scaleNote}</div>
+<div class="drops">${yes.map(x=>dropRow2(x,false)).join("")}</div>${no.length?`<details class="more"><summary>${no.length} drops aren't in any DPS spec's best set</summary><div class="drops">${no.map(x=>dropRow2(x,false)).join("")}</div></details>`:""}`;
+}
+function poolView(){
+  const its=L.items.filter(inPool).sort((a,b)=>specScore(b)-specScore(a));
+  const head=`<div class="head"><h1>Tonight's pool</h1><span class="sub">${its.length} item${its.length===1?"":"s"} checked as dropped (kept in this browser)</span>${scaleNote}</div>`;
+  if(!its.length)return head+`<p class="empty">Nothing in the pool yet. In <a href="#${R()}">All drops</a> or a search, check the box in front of each item that dropped.</p>`;
+  const tabs=`<div class="tools"><span class="btabs2" role="group" aria-label="View">${[["item","By item"],["spec","By spec"]].map(([k,l])=>`<button type="button" data-ptab="${k}" aria-pressed="${st.ptab===k}">${l}</button>`).join("")}</span><button type="button" class="tg" id="sharepool">Copy link to this pool</button><button type="button" class="tg" id="clearpool">Clear the pool</button><span id="shareout" class="legend"></span></div>`;
+  if(st.ptab!=="spec"||!S)return head+tabs+`<div class="drops">${its.map(x=>dropRow2(x,false)).join("")}</div>`;
+  const rows=SPECS.map(s=>{const bs=specBuilds(s.key);const xs=its.filter(x=>bs.some(b=>b in x.w)).map(x=>[x,Math.max(...bs.filter(b=>b in x.w).map(b=>x.w[b]??0))]).sort((a,b)=>b[1]-a[1]);return [s,bs,xs]}).filter(r=>r[2].length).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1]);
+  const none=SPECS.filter(s=>specBuilds(s.key).length&&!rows.some(r=>r[0]===s));
+  const row=([s,bs,xs])=>`<tr><th scope="row">${si(s)} <a href="#${R()}/s/${s.key}">${esc(s.n)} ${esc(CLASS[s.c][0])}</a></th><td><span class="chips">${xs.map(([x,v])=>`<span class="pc pi" style="--c:${CLASS[s.c][1]};--w:${W(v)}" title="${esc(x.n)}: in the best set of ${bs.filter(b=>b in x.w).map(b=>esc(L.builds[b].l)).join(", ")}"><b>${link(x)}</b><i>${v<0.5?"BiS":"+"+num(v)}</i></span>`).join("")}</span></td></tr>`;
+  return head+tabs+`<table class="bypl"><tbody>${rows.map(row).join("")}</tbody></table>${none.length?`<p class="legend">Nothing in the pool is in the best set of: ${none.map(s=>`${esc(s.n)} ${esc(CLASS[s.c][0])}`).join(", ")}.</p>`:""}`;
+}
+function specView(k){
+  const s=SPECS.find(x=>x.key===k),bs=specBuilds(k);
+  const rows=L.items.filter(x=>bs.some(b=>b in x.w||(b in x.d&&x.d[b]>=-NEAR)));
+  const score=x=>Math.max(...bs.map(b=>b in x.w?1000+(x.w[b]??0):b in x.d?x.d[b]:-1e9));
+  rows.sort((a,c)=>(inPool(c)-inPool(a))||score(c)-score(a));
+  const cell=(x,b)=>b in x.w?`<td class="v"><b>${(x.w[b]??0)<0.5?"BiS":"+"+num(x.w[b])}</b></td>`:b in x.d&&x.d[b]>=-NEAR?`<td class="v mute">−${num(Math.abs(x.d[b]))}</td>`:`<td class="v mute">·</td>`;
+  return `<div class="head" style="--cc:${CLASS[s.c][1]}"><h1>${si(s)}${esc(s.n)} ${esc(CLASS[s.c][0])}</h1><span class="sub">${esc(RN(st.raid))} drops in its best set (+ DPS lost without it) or within ${NEAR} DPS of it (− DPS short)${st.pool.size?"; tonight's pool first":""}</span></div>
+<table class="plist"><thead><tr><th></th><th></th>${bs.map(b=>`<th class="v">${esc(L.builds[b].l)}</th>`).join("")}</tr></thead><tbody>${rows.map(x=>`<tr${inPool(x)?` class="inpool"`:""}><td>${link(x)}${inPool(x)?` <span class="inp">in pool</span>`:""}</td><td class="mute">${esc(x.slot)}</td>${bs.map(b=>cell(x,b)).join("")}</tr>`).join("")||`<tr><td class="empty">No ${esc(RN(st.raid))} drop is in or near this spec's best set.</td></tr>`}</tbody></table>`;
+}
+const itemHit=(it,q)=>{const ws=q.split(" ");return [it.n,...(it.al||[]),...Object.values(it.pc||{})].some(t=>{const f=fold(t);return ws.every(w=>f.includes(w))})};
+function lootSearch(q){
+  const ws=q.split(" "),specs=SPECS.filter(s=>specBuilds(s.key).length&&ws.every(w=>fold(`${s.n} ${CLASS[s.c][0]}`).includes(w)));
+  const cur=RN(st.raid),its=L.all.filter(it=>itemHit(it,q)).sort((a,b)=>((b.raid===cur)-(a.raid===cur))||specScore(b)-specScore(a));
+  let h=`<div class="head"><h1>Search</h1><span class="sub">${its.length} drop${its.length===1?"":"s"}${specs.length?` · ${specs.length} spec${specs.length>1?"s":""}`:""} · check to add to tonight's pool</span></div>`;
+  if(specs.length)h+=`<div class="chips" style="margin:0 0 10px">${specs.map(s=>`<a class="pc" style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${R()}/s/${s.key}">${si(s)}<b>${esc(s.n)} ${esc(CLASS[s.c][0])}</b><i>drops →</i></a>`).join("")}</div>`;
+  return h+`<div class="drops">${its.map(x=>dropRow2(x,x.raid!==cur)).join("")||(specs.length?"":`<p class="empty">No raid drop or spec matches.</p>`)}</div>`;
+}
+function drawLoot(){
+  if(err.loot){$("main").innerHTML=`<p class="empty">Couldn't load the loot data.</p>`;return}
+  if(!L){$("main").innerHTML=`<p class="empty">Loading…</p>`;return}
+  setRaid();
+  if(st.pendingPool){for(const x of L.items)st.pool.delete(String(x.id));for(const id of st.pendingPool)if(L.items.some(x=>String(x.id)===id))st.pool.add(id);savePool();st.pendingPool=null}
+  if(st.lview==="spec"&&!SPECS.some(x=>x.key===st.lspec))st.lview="all";
+  sideLoot();
+  const q=fold($("q").value);
+  $("main").innerHTML=q?lootSearch(q):st.lview==="spec"?(S?specView(st.lspec):`<p class="empty">Loading…</p>`):st.lview==="pool"?poolView():allView();
+  document.documentElement.style.setProperty("--cc","var(--epic)");
+}
+$("main").addEventListener("click",e=>{const t=e.target.closest(".tg:not(#sharepool):not(#clearpool)");if(!t)return;const d=t.closest(".drop");if(!d)return;d.classList.toggle("open");t.setAttribute("aria-expanded",d.classList.contains("open"))});
+$("main").addEventListener("change",e=>{
+  const c=e.target.closest("input[data-id]");if(!c)return;
+  c.checked?st.pool.add(c.dataset.id):st.pool.delete(c.dataset.id);savePool();
+  if(st.lview==="pool"&&!$("q").value)drawLoot();
+  else{for(const r of $("main").querySelectorAll(`[data-row="${CSS.escape(c.dataset.id)}"]`))r.classList.toggle("inpool",c.checked);sideLoot()}
+});
+$("main").addEventListener("click",e=>{
+  const b=e.target.closest("[data-ptab]");if(b){st.ptab=b.dataset.ptab;store("ptab",st.ptab);drawLoot();return}
+  if(e.target.closest("#clearpool")){if(confirm(`Clear every ${RN(st.raid)} item from tonight's pool?`)){for(const x of L.items)st.pool.delete(String(x.id));savePool();drawLoot()}return}
+  if(e.target.closest("#sharepool")){
+    const u=location.href.split("#")[0]+"#"+R()+"/pool/"+poolIds().join(".");
+    const out=$("shareout");
+    (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{out.textContent="Link copied. Opening it loads this pool."},()=>{out.innerHTML=`Copy this link: <input value="${esc(u)}" readonly style="width:22em" onfocus="this.select()">`});
+  }
+});
+
+/* ---------- BiS sets ---------- */
+function sideBis(){
+  let h="",last=null;
+  for(const s of SPECS){
+    if(s.c!==last){last=s.c;h+=`<div class="cls" style="--c:${CLASS[s.c][1]}">${CLASS[s.c][0]}</div>`}
+    const bs=S&&S.specs[s.key],n=bs?bs.length:0;
+    h+=`<a class="sp" href="#${s.key}" aria-current="${st.spec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n>1?n+" builds":""}</span></a>`;
+  }
+  $("side").innerHTML=h;
+}
+const shortSrc=s=>/^T1 token:.*may not be available yet/.test(s||"")?"raid token: no boss seen dropping it yet · a crafted item level 60 version exists":s||"";
+function gitem(e){
+  const m=[];
+  if(e.en!=null)m.push(e.en?esc(e.en):"no enchant");
+  if(st.src)m.push(esc(shortSrc(e.src)));
+  if(e.req)m.push(`<span class="fx">needs ${esc(e.req)}</span>`);
+  const soon=/may not be available yet/.test(e.src||"")?`<span class="soon" title="This is the raid version (item level 70 or 72). No boss has been seen dropping its token yet. A weaker crafted version (item level 60) can be made now; only one crafted tier piece can be worn at a time.">raid version may not be available yet</span>`:"";
+  let nb="";
+  if(st.next){
+    if(e.alt&&e.alt.length)nb=`<span class="nb">Next: ${e.alt.map(x=>`${link(x)} ${x.d>-0.5?`(same${x.e?" ±"+num(x.e):""})`:"("+sgn(x.d)+(x.e?" ±"+num(x.e):"")+")"}`).join(", ")}</span>`;
+    else if(e.lock)nb=`<span class="nb">Set piece: changing it breaks the bonus</span>`;
+  }
+  return `<div class="gi">${link(e)}${m.length||soon?`<span class="gm" title="${esc(e.src||"")}">${soon}${m.join(" · ")}</span>`:""}${nb}</div>`;
+}
+function colHead(b,i){
+  if(b.failed)return `<span class="bl">${esc(b.label)}</span><span class="bs">The simulation failed.</span>`;
+  if(b.dps==null)return `<span class="bl">${esc(b.label)}</span><span class="bs">${b.live?"Running now":"Waiting to be simulated"}</span>`;
+  const nf=b.status&&b.status.state!=="done"?` <span class="nf">not final</span>`:"";
+  return `<span class="bl">${esc(b.label)}${nf}</span><span class="bd">${num(b.dps)}</span> <span class="mute" style="font-size:13px">${b.dpse?`±${num(b.dpse)} `:""}DPS</span><span class="bs">${sgn(b.dps-b.preset)} over WoWSims' preset gear · ${esc(b.race)}${b.prof&&b.prof.length?" · "+b.prof.map(esc).join(", "):""}</span>`;
+}
+function buildMore(b){
+  if(b.dps==null)return `<div><h4>${esc(b.label)}</h4><p class="mute">No results yet.</p></div>`;
+  const facts=[`${sgn(b.dps-b.preset)} DPS over WoWSims' preset gear (${num(b.preset)})`,b.converged?`settled after ${b.rounds} round${b.rounds===1?"":"s"}`:`stopped at the round limit (${b.rounds})`];
+  if(b.short)facts.push(`searched ${b.short[0]} of its ${b.short[1]} allowed items`);
+  if(b.depth==="borrowed")facts.push(`<span class="fx">item list borrowed from similar specs; could miss an item</span>`);
+  const notes=[...facts,...(b.notes||[]).map(esc)];
+  const prio=b.prio&&b.prio.length?`<h4>Key items: DPS lost without each</h4><table class="mini"><tbody>${b.prio.map(e=>`<tr><td>${link(e)}</td><td class="n">${num(e.loss)}</td></tr>`).join("")}</tbody></table>`:"";
+  const tested=b.tested&&b.tested.length>1?`<h4>Tier pieces worn</h4><table class="mini"><tbody>${b.tested.map((t,i)=>`<tr${i?"":` class="win"`}><td>${esc(t.l)}</td><td class="n">${num(t.dps)}</td><td class="n">${i?sgn(t.dps-b.dps):"best"}</td></tr>`).join("")}</tbody></table>`:"";
+  return `<div><h4>${esc(b.label)}</h4><ul>${notes.map(n=>`<li>${n}</li>`).join("")}</ul>${prio}${tested}</div>`;
+}
+function bisView(){
+  const s=SPECS.find(x=>x.key===st.spec)||SPECS[1];st.spec=s.key;
+  document.documentElement.style.setProperty("--cc",CLASS[s.c][1]);
+  const bs=(S&&S.specs[s.key])||[];
+  const title=`<div class="head"><h1>${si(s)}${esc(s.n)} ${CLASS[s.c][0]}</h1><span class="sub">${bs.length>1?bs.length+" builds side by side":""}</span></div>`+simLine(bs)+pvpLine(bs)+lastChange(s.key);
+  if(!bs.length)return title+`<p class="empty">No results for this spec.</p>`;
+  if(st.col>=bs.length)st.col=0;
+  const labels=[];for(const b of bs)for(const r of b.rows||[])if(!labels.includes(r.l))labels.push(r.l);
+  const cellIds=(b,l)=>{const r=(b.rows||[]).find(x=>x.l===l);return r?r.found.map(e=>e.id).sort().join(","):""};
+  const off=i=>i===st.col?"":" off";
+  const rows=labels.map(l=>{
+    const ids=bs.map(b=>cellIds(b,l)),diff=bs.length>1&&new Set(ids).size>1;
+    return `<tr><th class="sl" scope="row">${esc(l)}</th>${bs.map((b,i)=>{const r=(b.rows||[]).find(x=>x.l===l);return `<td class="${diff?"diff":""}${off(i)}">${r?r.found.map(gitem).join(""):""}</td>`}).join("")}</tr>`;
+  }).join("");
+  const tabs=bs.length>1?`<div class="btabs" role="group" aria-label="Build">${bs.map((b,i)=>`<button type="button" data-col="${i}" aria-pressed="${i===st.col}">${esc(b.label)}</button>`).join("")}</div>`:"";
+  const tools=`<div class="tools"><label><input type="checkbox" id="tnext"${st.next?" checked":""}> Next best items</label><label><input type="checkbox" id="tsrc"${st.src?" checked":""}> Enchants and sources</label>${bs.length>1?`<span class="legend"><i></i>Slots where the builds differ</span>`:""}</div>`;
+  return title+tools+tabs+`<div class="gridwrap"><table class="grid"><thead><tr><th class="sl"></th>${bs.map((b,i)=>`<th class="${off(i).trim()}">${colHead(b,i)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+<details class="more"><summary>Build notes, key item values and tier tests</summary><div class="cols">${bs.map(buildMore).join("")}</div></details>
+${bs.some(b=>b.cfg)?`<details class="more cfg"><summary>Sim settings</summary><div class="cols">${bs.filter(b=>b.cfg).map(b=>`<div><h4>${esc(b.label)}</h4><dl>${b.cfg.map(([l,t])=>`<dt>${esc(l)}</dt><dd>${esc(t)}</dd>`).join("")}</dl></div>`).join("")}</div><p class="mute" style="font-size:13px">These are WoWSims' own preset settings for the build, with gear and enchants replaced by the set above. Other WoWSims defaults apply.</p></details>`:""}`;
+}
+function bisSearch(q){
+  const out=[];
+  for(const s of SPECS)for(const b of (S.specs[s.key]||[]))for(const r of b.rows||[])for(const e of r.found)if(fold(e.n).includes(q))out.push([e,s,b,r.l]);
+  const by={};for(const x of out)(by[x[0].id]=by[x[0].id]||{e:x[0],u:[]}).u.push(x);
+  const g=Object.values(by);
+  return `<div class="head"><h1>Search</h1><span class="sub">${g.length} item${g.length===1?"":"s"} in a best set</span></div><div class="res">${g.map(({e,u})=>`<div><span>${link(e)}</span><span class="chips">${u.map(([e,s,b,l])=>`<a class="pc sp" style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${s.key}">${si(s)}<b>${esc(b.label)}</b><i class="mute" style="font-weight:400">${esc(l)}</i></a>`).join("")}</span></div>`).join("")||`<p class="empty">No item in any spec's best set matches.</p>`}</div>`;
+}
+function drawBis(){
+  sideBis();
+  if(err.sim){$("main").innerHTML=`<p class="empty">Couldn't load the simulation results.</p>`;return}
+  if(!S){$("main").innerHTML=`<p class="empty">Loading…</p>`;return}
+  const q=fold($("q").value);
+  $("main").innerHTML=q?bisSearch(q):bisView();
+}
+$("main").addEventListener("change",e=>{
+  if(e.target.id==="tnext"){st.next=e.target.checked;store("next",st.next?"1":"0");drawBis()}
+  if(e.target.id==="tsrc"){st.src=e.target.checked;store("src",st.src?"1":"0");drawBis()}
+});
+$("main").addEventListener("click",e=>{const b=e.target.closest(".btabs button");if(!b)return;st.col=+b.dataset.col;drawBis()});
+
+/* ---------- changes ---------- */
+const specOf=k=>SPECS.find(x=>x.key===k);
+const fdate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const dd=(o,n)=>o==null||n==null?"":`<span class="dd ${n-o>=0?"up":"dn"}">${sgn(n-o)}</span>`;
+function chBuild(b){
+  const head=b.added?`<b>${esc(b.label)}</b>: new build, ${num(b.new)} DPS`:`<b>${esc(b.label)}</b>: ${b.old==null?"":num(b.old)+" → "}${b.new==null?"no result":num(b.new)} DPS ${dd(b.old,b.new)}`;
+  const li=[...(b.swaps||[]).map(x=>`<li>${esc(x.slot)}: ${x.out.length?`<s>${x.out.map(link).join(", ")}</s> → `:""}${x.in.map(link).join(", ")||"nothing"}</li>`),
+    ...(b.ench||[]).map(x=>`<li>${esc(x.slot)} enchant on ${link(x.item)}: <s>${esc(x.was||"none")}</s> → ${esc(x.now||"none")}</li>`),
+    ...(b.note?[`<li>${esc(b.note)}</li>`]:[])];
+  return `<div class="cb">${head}${li.length?`<ul>${li.join("")}</ul>`:""}</div>`;
+}
+function chSpec(k,bs){const s=specOf(k);const c=s?CLASS[s.c][1]:"#888";return `<div class="cs" style="--c:${c}"><h3>${si(s)}${s?esc(s.n)+" "+CLASS[s.c][0]:esc(k)}</h3>${bs.map(chBuild).join("")}</div>`}
+function sideChanges(){
+  const cnt=k=>C?C.entries.filter(e=>e.specs[k]).length:0;
+  let h=`<h3>Show</h3><a href="#changes" aria-current="${!st.chspec}">All specs<span class="n">${C?C.entries.length:""}</span></a>`,last=null;
+  for(const s of SPECS){
+    if(s.c!==last){last=s.c;h+=`<div class="cls" style="--c:${CLASS[s.c][1]}">${CLASS[s.c][0]}</div>`}
+    const n=cnt(s.key);
+    h+=`<a class="sp" href="#changes/${s.key}" aria-current="${st.chspec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n||""}</span></a>`;
+  }
+  $("side").innerHTML=h;
+}
+function drawChanges(){
+  sideChanges();
+  if(err.chg){$("main").innerHTML=`<p class="empty">Couldn't load the change list.</p>`;return}
+  if(!C){$("main").innerHTML=`<p class="empty">Loading…</p>`;return}
+  const k=st.chspec,s=k&&specOf(k);
+  if(s)document.documentElement.style.setProperty("--cc",CLASS[s.c][1]);else document.documentElement.style.setProperty("--cc","var(--epic)");
+  const es=C.entries.filter(e=>!k||e.specs[k]||!Object.keys(e.specs).length);
+  $("main").innerHTML=`<div class="head"><h1>${s?esc(s.n)+" "+CLASS[s.c][0]+": changes":"Changes"}</h1><span class="sub">What changed in the best sets, newest first${s?` · <a href="#${s.key}">see the current set</a>`:""}</span></div>`+
+    es.map(e=>{const sp=Object.entries(e.specs).filter(([x])=>!k||x===k);
+      return `<section class="chg"><h2>${esc(e.title)} <time datetime="${esc(e.date)}">${fdate(e.date)}</time></h2>${e.why?`<p>${esc(e.why)}</p>`:""}${sp.map(([x,bs])=>chSpec(x,bs)).join("")||(Object.keys(e.specs).length?"":"")}</section>`}).join("");
+}
+function simLine(bs){
+  const T=S&&S.status;if(!T)return "";
+  const dd=d=>{const [y,m,x]=d.split("-");return `${+x} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]} ${y}`};
+  const g=new Map();
+  for(const b of bs){const t=T.builds[b.build];if(!t||!t.simmed)continue;const k=JSON.stringify([t.simmed,t.newer&&t.newer.gain!=null?1:0]);if(!g.has(k))g.set(k,{t,ls:[]});g.get(k).ls.push(b)}
+  const parts=[...g.values()].map(({t,ls})=>{
+    const who=g.size>1?`${ls.map(b=>esc(b.label)).join(", ")}: `:"";
+    const cur=t.simmed.ver===T.newest&&!t.newer;
+    let x=`${who}simulated ${dd(t.simmed.date)} on WoWSims ${esc(t.simmed.ver)}${cur?", the newest version":""}`;
+    if(t.newer)x+=`. WoWSims ${esc(t.newer.ver)} finds a better set (${ls.map(b=>{const n=T.builds[b.build].newer;return `${g.size>1||bs.length>1?esc(b.label)+" ":""}${n.gain>=0.5?"+"+num(n.gain)+" DPS":"about the same DPS"}`}).join(", ")}); this page takes it after the last checks`;
+    return x;
+  });
+  const notes=bs.map(b=>T.builds[b.build]&&T.builds[b.build].note).filter(Boolean);
+  if(!parts.length)return "";
+  const ok=[...g.values()].every(({t})=>t.simmed.ver===T.newest&&!t.newer)&&!notes.length;
+  return `<p class="simd${ok?" ok":""}">${parts.map(p=>p[0].toUpperCase()+p.slice(1)).join(". ")}.${notes.length?" Note: "+notes.map(esc).join("; ")+".":""}</p>`;
+}
+function pvpLine(bs){
+  const w=bs.filter(b=>b.pvp&&b.pvp.length);
+  if(!w.length)return "";
+  return `<p class="last">PvP gear, left out of the sets on purpose, would add DPS: ${w.map(b=>`${bs.length>1?esc(b.label)+": ":""}${b.pvp.map(x=>`${link(x)} ${"+"+num(x.d)}${x.e?" ±"+num(x.e):""} (${esc(x.s.replace("_"," "))})`).join(", ")}`).join("; ")}. One item swapped in at a time; PvP set bonuses weren't tested.</p>`;
+}
+function lastChange(k){
+  if(!C)return "";
+  const e=C.entries.find(x=>x.specs[k]);
+  if(!e)return `<p class="last">No changes to this spec since ${C.entries.length?fdate(C.entries[C.entries.length-1].date):"the first results"}. <a href="#changes/${k}">History</a></p>`;
+  const bs=e.specs[k],sum=bs.map(b=>`${esc(b.label)} ${b.old!=null&&b.new!=null?sgn(b.new-b.old)+" DPS":""}`).join(", ");
+  return `<p class="last">Last changed ${fdate(e.date)} (${esc(e.title)}): ${sum}. <a href="#changes/${k}">What changed</a></p>`;
+}
+
+/* ---------- stats ---------- */
+const FIGHTS=12500,CASTER=/^(Mage|Priest|Warlock)$|Balance|Elemental/;
+const int=x=>Math.round(x).toLocaleString("en-US"),pct=x=>Math.round(x*100)+"%";
+const med=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length?b.length%2?b[m]:(b[m-1]+b[m])/2:0};
+const ord=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+const tally=(a,f)=>{const m=new Map();for(const x of a){const k=f(x);m.set(k,(m.get(k)||0)+1)}return m};
+const bar=(l,v,w,o={})=>`<div class="sb${o.cls||""}"><span class="l">${l}</span><span class="t" style="--c:${o.c||"var(--epic)"}">${o.was!=null?`<i class="was" style="--w:${o.was.toFixed(1)}%"></i>`:""}<i style="--w:${w.toFixed(1)}%"></i></span><span class="v">${v}</span></div>`;
+const SRC=[["Hyjal Summit",/Hyjal Summit/],["The Barrow Deeps",/Barrow Deeps/],["Onyxia's Lair",/Onyxia's Lair/],["Crafted",/^crafted/],["Vendor or reputation",/^vendor/],["Dungeon boss",/^drop/],["Quest",/^quest/],["World drop",/^world/]];
+function statData(){
+  const B=[];
+  for(const s of SPECS)for(const b of S.specs[s.key]||[])if(b.dps!=null)B.push({...b,s,cn:CLASS[s.c][0],cc:CLASS[s.c][1]});
+  B.sort((a,b)=>b.dps-a.dps);
+  const E=B.flatMap(b=>b.rows.flatMap(r=>r.found.map(e=>({b,l:r.l,e}))));
+  const seen=new Set();
+  for(const {b,e} of E)for(const a of e.alt||[])seen.add(b.build+"|"+a.id);
+  for(const b of B)for(const p of b.prio||[])seen.add(b.build+"|"+p.id);
+  for(const it of L.items)for(const k of [...Object.keys(it.w),...Object.keys(it.d)])seen.add(k+"|"+it.id);
+  const extra=B.reduce((n,b)=>n+Math.max(0,(b.tested||[]).length-1),0);
+  const pk=[],T=[];  // per-player raid numbers were removed (16 Dec)
+  const total=B.length*2+extra+seen.size+T.length+pk.length;
+  return {B,E,T,pk,total,swaps:seen.size,extra};
+}
+function statsView(){
+  const {B,E,T,pk,total,swaps,extra}=statData(),name=b=>`${si(b.s)} ${esc(b.label)} <span class="mute">${esc(b.cn)}</span>`;
+  const top=B[0],low=B[B.length-1],gain=b=>b.dps-b.preset;
+  const BB=Object.fromEntries(B.map(b=>[b.build,b]));  // item values: the loot guide's (DPS each best set loses without a raid drop)
+  const prio=(L.all||L.items).flatMap(it=>Object.entries(it.w).filter(([k,v])=>v!=null&&v>0&&BB[k]&&!it.al).map(([k,v])=>({n:it.n,id:it.id,q:it.q,loss:v,b:BB[k]}))).sort((a,b)=>b.loss-a.loss),p0=prio[0]||{n:"",loss:1,b:B[0]};
+  let h=`<div class="st"><div class="head"><h1>Simulation stats</h1><span class="sub">every result since the 14 Dec item buff · updated ${esc(S.updated)}</span></div>
+<div class="kf"><div><b>${int(total)}</b><span>simulation results on this page</span><small>about ${int(total*FIGHTS/1e6)} million fights, estimated at ${int(FIGHTS)} each</small></div>
+<div><b>${int(top.dps)}</b><span>highest DPS: ${esc(top.label)} ${esc(top.cn)}</span><small>lowest: ${esc(low.label)} ${esc(low.cn)}, ${int(low.dps)}</small></div>
+<div><b>+${num(med(B.map(gain)))}</b><span>median DPS a best set adds over the website's gear</span><small>across ${B.length} builds</small></div>
+<div><b>${num(p0.loss)}</b><span>most DPS lost without one item</span><small>${esc(p0.n)}, ${esc(p0.b.label)} ${esc(p0.b.cn)}</small></div></div>`;
+
+  const mx=top.dps,big=[...B].sort((a,b)=>gain(b)-gain(a))[0];
+  h+=`<section><h2>Highest DPS: ${esc(top.label)}. Biggest gain from gear: ${esc(big.label)}.</h2><p>DPS in each build's best set. The pale part is the website's own gear; the solid part is what the best set adds.</p>
+<div style="--lw:230px;--vw:130px">${B.map(b=>bar(`<a href="#${b.s.key}">${name(b)}</a>`,`${int(b.dps)} <small>${sgn(gain(b))}</small>`,gain(b)/mx*100,{c:b.cc,was:b.preset/mx*100,cls:" b"})).join("")}</div></section>`;
+
+  const uses=new Map();for(const {b,e} of E){const u=uses.get(e.n)||{e,b:new Set()};u.b.add(b.build);uses.set(e.n,u)}
+  const U=[...uses.values()].sort((a,b)=>b.b.size-a.b.size),ul=U.slice(0,10),pl=prio.slice(0,10);
+  h+=`<section><div class="two" style="--lw:250px"><div><h2>${esc(ul[0].e.n)} is in ${ul[0].b.size} of ${B.length} best sets</h2><p>The items that the most builds want. ${U.length} different items fill all ${B.length} sets, and ${U.filter(u=>u.b.size===1).length} of them are in only one.</p>${ul.map(u=>bar(link(u.e),u.b.size,u.b.size/B.length*100)).join("")}</div>
+<div><h2>${esc(p0.n)} is worth the most to one build</h2><p>DPS a build's best set loses without the item.</p>${pl.map(p=>bar(`${link(p)}<small>${si(p.b.s)} ${esc(p.b.label)} ${esc(p.b.cn)}</small>`,num(p.loss),p.loss/p0.loss*100,{c:p.b.cc})).join("")}</div></div></section>`;
+
+  const sc=tally(E,({e})=>(SRC.find(([,r])=>r.test(e.src||""))||["Other"])[0]),sl=[...sc].sort((a,b)=>b[1]-a[1]);
+  const unseen=E.filter(x=>/may not be available yet/.test(x.e.src||"")).length;
+  const gp={};for(const {b,l,e} of E)if(e.alt&&e.alt.length)(gp[l]=gp[l]||[]).push({d:Math.max(0,-e.alt[0].d),n:e.n,b});
+  const gl=Object.entries(gp).map(([l,v])=>({l,v,m:med(v.map(x=>x.d)),t:v.reduce((a,x)=>x.d>a.d?x:a)})).sort((a,b)=>b.m-a.m);
+  h+=`<section><div class="two"><div style="--lw:170px;--vw:96px"><h2>${esc(sl[0][0])} supplies ${pct(sl[0][1]/E.length)} of all best pieces</h2><p>Where the ${E.length} equipped pieces come from.${unseen?` ${unseen} of them are tier gloves or legs that no boss has been seen dropping yet, counted under The Barrow Deeps.`:""}</p>${sl.map(([k,n])=>bar(esc(k),`${n} <small>${pct(n/E.length)}</small>`,n/sl[0][1]*100)).join("")}</div>
+<div style="--lw:210px"><h2>${esc(gl[0].l)} is the hardest slot to replace</h2><p>Median DPS lost by using the second-best item, with the largest single loss under each name. Set pieces with an active bonus aren't counted.</p>${gl.map(g=>bar(`${esc(g.l)}<small>up to ${num(g.t.d)}: ${esc(g.t.b.label)}</small>`,num(g.m),g.m/gl[0].m*100)).join("")}</div></div></section>`;
+
+  const tc=B.map(b=>E.filter(x=>x.b===b&&/^T1 token/.test(x.e.src||"")).length),th=[0,1,2,3,4,5,6].map(n=>tc.filter(x=>x===n).length),tm=th.indexOf(Math.max(...th));
+  const six=B.map(b=>({b,t:(b.tested||[]).find(x=>/^All 6/.test(x.l))})).filter(x=>x.t);
+  h+=`<section><div class="two"><div style="--lw:90px;--vw:80px"><h2>${th[6]?`${th[6]} build${th[6]>1?"s wear":" wears"} all six tier pieces`:"No build wears all six tier pieces"}</h2><p>Tier 1 pieces in each best set. ${tm} is the most common count.</p>${th.map((n,i)=>bar(`${i} piece${i===1?"":"s"}`,`${n} <small>build${n===1?"":"s"}</small>`,n/Math.max(...th)*100)).join("")}</div>`;
+  if(six.length)h+=`<div style="--lw:170px"><h2>Wearing all six costs ${num(Math.min(...six.map(x=>x.b.dps-x.t.dps)),0)} to ${num(Math.max(...six.map(x=>x.b.dps-x.t.dps)),0)} DPS</h2><p>DPS lost against the best set, in the ${six.length} builds that were tested with all six.</p>${six.map(x=>({...x,d:x.b.dps-x.t.dps})).sort((a,b)=>b.d-a.d).map((x,i,a)=>bar(name(x.b),num(x.d),x.d/a[0].d*100,{c:x.b.cc})).join("")}</div>`;
+  h+=`</div></section>`;
+
+  const shield="",orphan="";
+
+  const cb={};for(const b of B)(cb[b.cn]=cb[b.cn]||[]).push(b);
+  const sp=Object.values(cb).map(v=>[v[0],v[v.length-1]]).sort((a,b)=>(b[0].dps-b[1].dps)-(a[0].dps-a[1].dps))[0];
+  const ci=B.findIndex(b=>CASTER.test(b.cn)||CASTER.test(b.label)),flat=B.filter(b=>gain(b)<1.5);
+  const gaps=Object.values(gp).flat(),close=gaps.filter(x=>x.d<1).length,blue=E.filter(x=>x.e.q===3).length,green=E.filter(x=>x.e.q===2);
+  const ch=C?C.entries.flatMap(e=>Object.values(e.specs).flat().filter(b=>b.old!=null&&b.new!=null).map(b=>({...b,t:e.title}))).sort((a,b)=>(b.new-b.old)-(a.new-a.old))[0]:null;
+  const chp=ch&&prio.find(p=>p.b.build===ch.build);
+  h+=`<section><h2>Surprises</h2><ul class="facts" style="margin-top:8px">
+<li><b>${esc(sp[0].cn)} builds are ${num(sp[0].dps-sp[1].dps,0)} DPS apart</b>${esc(sp[0].label)} does ${int(sp[0].dps)} and ${esc(sp[1].label)} ${int(sp[1].dps)}, the widest gap inside one class.</li>
+${ci>=0?`<li><b>Casters start at ${ord(ci+1)} place</b>${esc(B[ci].label)} ${esc(B[ci].cn)} is the best of them at ${int(B[ci].dps)} DPS.</li>`:""}
+${ch?`<li><b>Retuning ${esc(ch.label)} for one simulator update gained ${num(ch.new-ch.old)} DPS</b>${esc(ch.t)}${ch.note?`: ${esc(ch.note.charAt(0).toLowerCase()+ch.note.slice(1))}`:""}.${chp&&chp.loss<ch.new-ch.old?` Its most valuable item is worth ${num(chp.loss)}.`:""}</li>`:""}
+<li><b>${blue} of ${E.length} best pieces are still blue${green.length?`, and ${green.length} ${green.length>1?"are":"is"} green`:""}</b>${green.length?`The green: ${link(green[0].e)}, for ${esc(green[0].b.label)}.`:"Rare quality, not epic."}</li>
+${flat.length?`<li><b>WoWSims' preset gear was already about as good for ${flat.length} build${flat.length>1?"s":""}</b>${flat.map(b=>`${esc(b.label)} ${esc(b.cn)} (${gain(b)<0.05?"no gain":sgn(gain(b))})`).join(", ")}.</li>`:""}
+<li><b>${close} of ${gaps.length} slots are a toss-up</b>The second-best item is within 1 DPS of the best.</li>
+${shield}${orphan}</ul></section>
+<section><h2>What the count includes</h2><p>${B.length} best sets and the website's ${B.length} sets, ${extra} other tier combinations, ${int(swaps)} single-item swaps in a best set${T.length?`, ${int(T.length)} drops tried on raiders and their ${pk.length} current sets`:""}. The gear searches simulated many more sets that weren't saved, so the real total is higher. Results from before the 14 Dec item buff were thrown out and aren't counted.</p></section></div>`;
+  return h;
+}
+function drawStats(){
+  document.documentElement.style.setProperty("--cc","var(--epic)");
+  $("main").innerHTML=err.sim||err.loot?`<p class="empty">Couldn't load the simulation results.</p>`:S&&L&&(C||err.chg)?statsView():`<p class="empty">Loading…</p>`;
+}
+
+/* ---------- about ---------- */
+function drawAbout(){
+  $("main").innerHTML=$("abouttpl").innerHTML;
+  const f=(k,v)=>{for(const el of $("main").querySelectorAll(`[data-f=${k}]`))el.textContent=v};
+  f("upd",S?S.updated:"");f("ver","version "+(S&&S.version||"1.0.69"));
+  document.documentElement.style.setProperty("--cc","var(--epic)");
+}
+
+/* ---------- routing ---------- */
+const PH={loot:"Find a drop or a spec",bis:"Find an item in any spec's best set"};
+function draw(){
+  $("app").classList.toggle("wide",st.mode==="about"||st.mode==="stats");
+  for(const a of document.querySelectorAll(".modes a"))a.dataset.m===st.mode?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+  $("q").parentNode.hidden=st.mode==="about"||st.mode==="changes"||st.mode==="stats";$("q").placeholder=PH[st.mode]||"";
+  document.title=st.mode==="loot"?RN(st.raid)+" loot · Forever Raid BiS":st.mode==="about"?"About · Forever Raid BiS":st.mode==="changes"?"Changes · Forever Raid BiS":st.mode==="stats"?"Stats · Forever Raid BiS":"Forever raid BiS by spec";
+  if(st.mode==="loot")drawLoot();else if(st.mode==="bis")drawBis();else if(st.mode==="changes")drawChanges();else if(st.mode==="stats"){if(L)L.items=L.all.filter(x=>x.raid==="Hyjal Summit");drawStats()}else drawAbout();
+  $("livepill").innerHTML=S&&S.live&&S.live.length?`<span class="pill">Simulations running</span>`:"";
+}
+function route(){
+  let h=decodeURIComponent(location.hash.slice(1));
+  if(!h)h=load("mode")==="loot"?st.raid+"-loot":(load("spec")||"warrior-fury");
+  const lm=h.match(/^(hyjal|barrow-deeps|onyxia)-loot(?:\/(.*))?$/);
+  const prev=st.mode;
+  if(h==="about"||h==="stats")st.mode=h;
+  else if(h==="changes"||h.startsWith("changes/")){st.mode="changes";st.chspec=h.slice(8)||null}
+  else if(lm){
+    st.mode="loot";st.raid=lm[1];store("raid",st.raid);const r=lm[2]||"";st.lview="all";
+    if(r.startsWith("s/")){st.lview="spec";st.lspec=r.slice(2)}
+    else if(r==="pool")st.lview="pool";
+    else if(r.startsWith("pool/")){st.lview="pool";st.pendingPool=r.slice(5).split(".").filter(Boolean)}
+  }else{
+    st.mode="bis";
+    if(h!=="bis"&&SPECS.some(x=>x.key===h)){if(st.spec!==h)st.col=0;st.spec=h}
+    if(!SPECS.some(x=>x.key===st.spec))st.spec="warrior-fury";
+    store("spec",st.spec);
+  }
+  if(prev&&prev!==st.mode)$("q").value="";
+  store("mode",st.mode);
+  draw();
+  if(prev===st.mode||!prev)scrollTo(0,0);
+}
+document.querySelector('.modes a[data-m=bis]').addEventListener("click",e=>{e.preventDefault();location.hash=st.spec||load("spec")||"warrior-fury"});
+document.querySelector('.modes a[data-m=loot]').addEventListener("click",e=>{e.preventDefault();if(L)setRaid();location.hash=L&&L.items.some(inPool)?R()+"/pool":R()});
+$("q").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||st.mode!=="loot"||!L)return;
+  const q=fold($("q").value);if(!q)return;
+  const cur=RN(st.raid),it=L.all.filter(x=>itemHit(x,q)).sort((a,b)=>((b.raid===cur)-(a.raid===cur))||specScore(b)-specScore(a))[0];if(!it)return;
+  e.preventDefault();st.pool.add(String(it.id));savePool();$("q").value="";
+  const rk=RAIDS.find(r=>r[1]===it.raid)[0];
+  if(location.hash!=="#"+rk+"-loot/pool")location.hash=rk+"-loot/pool";else drawLoot();
+  $("addnote").textContent=`Added ${it.n} to tonight's pool`;clearTimeout(st.nt);st.nt=setTimeout(()=>$("addnote").textContent="",2500);
+});
+$("q").addEventListener("input",()=>{if(st.mode==="loot")drawLoot();else if(st.mode==="bis")drawBis()});
+addEventListener("hashchange",route);
+fetch("sim.json").then(r=>r.json()).then(d=>{S=d;draw()}).catch(()=>{err.sim=true;draw()});
+fetch("changes.json").then(r=>r.json()).then(d=>{C=d;draw()}).catch(()=>{err.chg=true;draw()});
+fetch("loot.json").then(r=>r.json()).then(d=>{L=d;L.all=d.items;setRaid();draw()}).catch(()=>{err.loot=true;draw()});
+route();
+}
+</script>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const box=document.getElementById("tip"),root=box.attachShadow({mode:"open"});
+root.innerHTML=`<style>*{box-sizing:border-box;margin:0}:host{all:initial}.wrap{position:relative;padding-left:42px;max-width:calc(100vw - 16px)}i{position:absolute;left:0;top:0;width:36px;height:36px;border:1px solid #6d6d6d;border-radius:4px;background:#000 url(icons.jpg) no-repeat}.box{width:max-content;max-width:min(320px,calc(100vw - 58px));background:rgba(4,8,22,.95);border:1px solid #8b8b8b;border-radius:5px;box-shadow:0 2px 10px rgba(0,0,0,.6);padding:7px 9px;color:#fff;font:13px/1.4 Verdana,Arial,sans-serif;text-align:left;white-space:normal;overflow-wrap:break-word}table{border-collapse:collapse;width:100%}td,th{padding:0;vertical-align:top;font:inherit;text-align:left}th{text-align:right;padding-left:12px;white-space:nowrap}b{font-size:14px;font-weight:normal}.q{color:#ffd100}.q0{color:#9d9d9d}.q1{color:#fff}.q2{color:#1eff00}.q3{color:#0070dd}.q4{color:#a335ee}.q5{color:#ff8000}.moneygold::after{content:"g";color:#ffd100;margin:0 4px 0 1px}.moneysilver::after{content:"s";color:#c7c7cf;margin:0 4px 0 1px}.moneycopper::after{content:"c";color:#c8602c;margin-left:1px}</style><div class="wrap"><i></i><div class="box"></div></div>`;
+const ico=root.querySelector("i"),body=root.querySelector(".box");
+let T=null,loading=null,cur=null,touch=false,mx=0,my=0;
+const load=()=>loading||(loading=fetch("tips.json").then(r=>r.json()).then(d=>{T=d}).catch(()=>{T={}}));
+const idOf=el=>{if(el.dataset.tip)return el.dataset.tip;const m=/\/forever\/item=(\d+)/.exec(el.getAttribute("href")||"");return m&&m[1]};
+const target=e=>e.target.closest&&e.target.closest('a[href*="/forever/item="],[data-tip]');
+const place=()=>{const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;let x=mx+16,y=my+16;if(x+w>W-8)x=Math.max(8,mx-w-16);if(y+h>H-8)y=Math.max(8,H-h-8);box.style.left=x+"px";box.style.top=y+"px"};
+const show=(el,x,y)=>{const id=idOf(el);if(!id)return;cur=el;mx=x;my=y;
+  load().then(()=>{if(cur!==el)return;const t=T[id];if(!t){hide();return}
+    body.innerHTML=t[3];
+    if(t[2]>=0){ico.style.display="";ico.style.backgroundPosition=`-${(t[2]%32)*36}px -${Math.floor(t[2]/32)*36}px`}else ico.style.display="none";
+    box.classList.add("on");place()})};
+const hide=()=>{cur=null;box.classList.remove("on")};
+document.addEventListener("pointerover",e=>{if(e.pointerType==="touch")return;const el=target(e);if(el&&el!==cur)show(el,e.clientX,e.clientY);else if(!el&&cur)hide()});
+document.addEventListener("pointermove",e=>{if(cur&&e.pointerType!=="touch"){mx=e.clientX;my=e.clientY;place()}});
+document.addEventListener("pointerdown",e=>{touch=e.pointerType==="touch";if(touch&&cur&&!target(e))hide()});
+document.addEventListener("click",e=>{const el=target(e);if(!el||!touch)return;if(cur!==el){e.preventDefault();const r=el.getBoundingClientRect();show(el,r.left,r.bottom)}});
+document.addEventListener("focusin",e=>{const el=target(e);if(el){const r=el.getBoundingClientRect();show(el,r.left,r.bottom)}});
+document.addEventListener("focusout",()=>hide());
+addEventListener("scroll",()=>{if(touch)hide()},{passive:true});
+let IC=null;
+const addIcons=n=>{if(!IC||!n.querySelectorAll)return;for(const a of n.querySelectorAll('a[href*="/forever/item="]:not([data-ic])')){a.dataset.ic="1";const m=/item=(\d+)/.exec(a.getAttribute("href")),k=m&&IC[m[1]];if(k==null)continue;const i=document.createElement("span");i.className="ic";i.setAttribute("aria-hidden","true");i.style.setProperty("--x",k%32);i.style.setProperty("--y",Math.floor(k/32));a.prepend(i)}};
+fetch("iconidx.json").then(r=>r.json()).then(d=>{IC=d;addIcons(document.body);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)addIcons(n.parentNode||n)}).observe(document.body,{childList:true,subtree:true})}).catch(()=>{});
+}
+</script>
+</body>
+</html>
