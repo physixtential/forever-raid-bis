@@ -133,6 +133,8 @@ details.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex
 .mini td.n{text-align:end;font-variant-numeric:tabular-nums}
 .mini tr.win td{font-weight:700;color:var(--cc)}
 .mini .ic{--s:18px!important;margin:1px 4px 1px 0!important}
+.sitf{margin:8px 0 0;font-weight:700}.sitf .mute{font-weight:400}
+.cols h5{margin:12px 0 2px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 /* search results */
 .res{border-top:1px solid var(--line)}
 .res>div{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:4px 14px;padding:6px 4px;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
@@ -250,7 +252,7 @@ details.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex
 <h2>Simulation settings</h2>
 <ul>
 <li>WoWSims Forever <span data-f="ver"></span>, run with the same bulk simulator WoWSims' website uses, over 12,500 fights per set at level 60, using WoWSims' preset talents, rotation, buffs, consumables and professions for each spec. Procs, on-use effects and set bonuses all count.</li>
-<li>One boss with no creature type, so items that only work against one type (Humanoid, Dragonkin…) get no credit.</li>
+<li>One boss with no creature type, in Hyjal Summit's terrain (forest and mountains), so items that only work against one type (Humanoid, Dragonkin…), in other places (haunted, caves, snow…), at night or in water get no credit in the sets. Each spec page lists those that add 1% or more DPS when their bonus works, under "Situational items".</li>
 <li>Alliance only. Druids use High Order Skyborne. Specs whose website default is a Horde race use Night Elf (hunter), Dwarf (shaman) or Human (warlock, warrior).</li>
 <li>A set holds at most one crafted tier 1 piece: wearing a second needs the Rousing Seed Pod, which the simulation doesn't model.</li>
 <li>Results updated <span data-f="upd"></span>.</li>
@@ -447,6 +449,21 @@ function buildMore(b){
   const tested=b.tested&&b.tested.length>1?`<h4>Tier pieces worn</h4><table class="mini"><tbody>${b.tested.map((t,i)=>`<tr${i?"":` class="win"`}><td>${esc(t.l)}</td><td class="n">${num(t.dps)}</td><td class="n">${i?sgn(t.dps-b.dps):"best"}</td></tr>`).join("")}</tbody></table>`:"";
   return `<div><h4>${esc(b.label)}</h4><ul>${notes.map(n=>`<li>${n}</li>`).join("")}</ul>${prio}${tested}</div>`;
 }
+function sitFight(e){
+  const rows=e.it.map(x=>`<tr><td>${link(x)} <span class="mute">${esc(x.s.replace(/\d$/,"").replace("finger","ring").replace("_"," "))}</span></td><td class="n">+${num(x.d)}${x.e?" ±"+num(x.e):""}</td></tr>`).join("");
+  const all=e.all?`<tr><td><i>${e.all.n.map(esc).join(" + ")} together${e.all.set?` (with the ${e.all.set.map(esc).join(", ")} set bonus)`:""}</i></td><td class="n">+${num(e.all.d)}${e.all.e?" ±"+num(e.all.e):""}</td></tr>`:"";
+  return `<p class="sitf">${esc(e.f)}${e.w?` <span class="mute">(${esc(e.w)})</span>`:""}</p><table class="mini"><tbody>${rows}${all}</tbody></table>`;
+}
+function sitBuild(b){
+  const s=b.sit||[],r=s.filter(e=>e.r),o=s.filter(e=>!e.r);
+  if(!s.length)return `<div><h4>${esc(b.label)}</h4><p class="mute">No situational item adds 1% or more.</p></div>`;
+  return `<div><h4>${esc(b.label)}</h4>${r.length?`<h5>In the current raids</h5>${r.map(sitFight).join("")}`:""}${o.length?`<h5>Other fights</h5>${o.map(sitFight).join("")}`:""}</div>`;
+}
+function sitBlock(bs){
+  if(!bs.some(b=>b.sit&&b.sit.length))return "";
+  const n=new Set(bs.flatMap(b=>(b.sit||[]).flatMap(e=>[...e.it.map(x=>x.id),...(e.all?e.all.ids:[])]))).size;
+  return `<details class="more"><summary>Situational items: ${n} item${n===1?"":"s"} worth 1% or more against some bosses or in some places</summary><p class="mute" style="font-size:13px">The sets above are simulated against a boss with no creature type, in Hyjal Summit's terrain (forest and mountains). Items whose bonus only works against one kind of enemy, in other places, at some times of day or in water get no credit there. Each was swapped into the set on its own, in a fight where its bonus works, and compared with the same set in that fight. Listed when it adds at least 1% DPS. Where several add DPS in one fight they were also worn together, which can count a set bonus. ± is the sim's margin of error.</p><div class="cols">${bs.map(sitBuild).join("")}</div></details>`;
+}
 function bisView(){
   const s=SPECS.find(x=>x.key===st.spec)||SPECS[1];st.spec=s.key;
   document.documentElement.style.setProperty("--cc",CLASS[s.c][1]);
@@ -464,6 +481,7 @@ function bisView(){
   const tabs=bs.length>1?`<div class="btabs" role="group" aria-label="Build">${bs.map((b,i)=>`<button type="button" data-col="${i}" aria-pressed="${i===st.col}">${esc(b.label)}</button>`).join("")}</div>`:"";
   const tools=`<div class="tools"><label><input type="checkbox" id="tnext"${st.next?" checked":""}> Next best items</label><label><input type="checkbox" id="tsrc"${st.src?" checked":""}> Enchants and sources</label>${bs.length>1?`<span class="legend"><i></i>Slots where the builds differ</span>`:""}</div>`;
   return title+tools+tabs+`<div class="gridwrap"><table class="grid"><thead><tr><th class="sl"></th>${bs.map((b,i)=>`<th class="${off(i).trim()}">${colHead(b,i)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+${sitBlock(bs)}
 <details class="more"><summary>Build notes, key item values and tier tests</summary><div class="cols">${bs.map(buildMore).join("")}</div></details>
 ${bs.some(b=>b.cfg)?`<details class="more cfg"><summary>Sim settings</summary><div class="cols">${bs.filter(b=>b.cfg).map(b=>`<div><h4>${esc(b.label)}</h4><dl>${b.cfg.map(([l,t])=>`<dt>${esc(l)}</dt><dd>${esc(t)}</dd>`).join("")}</dl></div>`).join("")}</div><p class="mute" style="font-size:13px">These are WoWSims' own preset settings for the build, with gear and enchants replaced by the set above. Other WoWSims defaults apply.</p></details>`:""}`;
 }
