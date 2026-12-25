@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forever raid night</title>
+<meta name="claude:search" content="A loot helper for WoW Forever raids (Hyjal Summit, The Barrow Deeps, Onyxia's Lair). Enter your raiders and their specs, tick what dropped, and see who gains the most DPS from each drop, who already has it and who has won what. Also shows which boss is worth most to your roster, what each raider still needs, and which best or near-best pieces are for sale on the auction house. Uses the simulated numbers from Forever Raid BiS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130f1a);--band:light-dark(#f3eff8,#1a1424);--panel:light-dark(#faf8fc,#181221);--ink:light-dark(#1a1520,#ece6f3);--mute:light-dark(#5d5568,#a69db3);--line:light-dark(#ddd5e6,#2e2640);--epic:light-dark(#7a1fc2,#c27bff);--rare:light-dark(#0057b8,#4aa3ff);--unc:light-dark(#1a7f1a,#3fdc3f);--com:light-dark(#333,#ddd);--warn:light-dark(#a14d00,#ffb15c);--gold:light-dark(#7a5a00,#ffd65c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--epic);outline-offset:2px}
+.q2{color:var(--unc)}.q3{color:var(--rare)}.q4{color:var(--epic)}.q1,.q0{color:var(--com)}.q5{color:light-dark(#b85c00,#ff8000)}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+.top{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 16px;background:var(--band);border-bottom:1px solid var(--line)}
+.brand{font:700 19px Cinzel,serif;white-space:nowrap;margin:0}
+.modes{display:flex;gap:4px}
+.modes a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;font-weight:700;text-decoration:none;color:var(--mute)}
+.modes a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -3px 0 var(--epic)}
+.top .site{margin-inline-start:auto;font-size:14px;display:flex;align-items:center;min-height:44px}
+main{padding:16px 20px 48px;max-width:1180px;margin:0 auto}
+h1{font:700 clamp(21px,2.6vw,28px)/1.15 Cinzel,serif;margin:4px 0 4px;text-wrap:balance}
+h2{font:700 19px/1.2 Cinzel,serif;margin:26px 0 6px}
+p{margin:0 0 10px;max-width:74ch}
+.sub{color:var(--mute);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--epic)}
+.btn.main{background:var(--epic);border-color:var(--epic);color:light-dark(#fff,#1a0b29)}
+.btn.small{font-size:15px;padding:0 12px}
+.btn[aria-pressed=true]{border-color:var(--epic);box-shadow:inset 0 -3px 0 var(--epic)}
+input[type=text],input[type=search],select,textarea{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);width:100%}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+label.f{display:block;font-weight:600;font-size:15px;margin:0 0 4px}
+.ic{--s:36px;display:inline-block;flex:none;width:calc(var(--s) + 2px);height:calc(var(--s) + 2px);border:1px solid currentColor;border-radius:4px;background:#000 url(../icons.jpg) no-repeat;background-size:calc(var(--s)*32) auto;background-position:calc(var(--x)*var(--s)*-1) calc(var(--y)*var(--s)*-1);background-origin:content-box}
+.ic.none{background-image:none}
+.si{--s:22px;display:inline-block;flex:none;width:var(--s);height:var(--s);border-radius:4px;box-shadow:0 0 0 1px var(--c,#777);background:#000 url(../specicons.jpg) no-repeat;background-size:calc(var(--s)*21) var(--s);background-position:calc(var(--i)*var(--s)*-1) 0}
+.si.none{background:color-mix(in srgb,var(--c) 45%,#000)}
+.it{display:flex;align-items:center;gap:10px;text-align:start}
+.it b{display:block;font-weight:700;line-height:1.2}
+.it small{display:block;font-size:14px;color:var(--mute);line-height:1.3}
+/* tonight */
+.bosses{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin}
+.bosses .btn{white-space:nowrap;flex:none}
+.drops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.pick{width:100%;min-height:56px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.pick:hover{border-color:var(--epic)}
+.pick[aria-pressed=true]{border-color:var(--epic);background:color-mix(in srgb,var(--epic) 14%,var(--bg))}
+.card{border-top:1px solid var(--line);padding:16px 0 8px;margin-top:16px}
+.card header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.card header .ic{--s:44px}
+.card header b{font-size:19px}
+.who{list-style:none;margin:0;padding:0}
+.who li{--w:0%;display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) auto;gap:4px 14px;align-items:center;min-height:52px;padding:4px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.nm{display:flex;align-items:center;gap:9px}
+.nm b{font-weight:700;line-height:1.2;overflow-wrap:anywhere}.nm small{display:block;font-size:14px;color:var(--mute);line-height:1.25}
+.gain{display:flex;align-items:center;gap:10px}
+.gain i{display:block;height:16px;width:var(--w);min-width:3px;background:var(--c);border-radius:0 4px 4px 0;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+.gain .bar{flex:1 1 auto;max-width:320px}
+.gain span{white-space:nowrap}.gain em{font-style:normal;font-weight:700}
+.gain small{font-size:14px;color:var(--mute)}
+.who li.near .gain i{background:none;border:1px dashed var(--c);box-shadow:none}
+.who li.out{min-height:40px;color:var(--mute)}
+.fold{margin:4px 0 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
+summary::before{content:"+";width:1.1em;font-weight:700}details[open]>summary::before{content:"\2212"}
+summary::-webkit-details-marker{display:none}
+.won{font-size:15px;color:var(--unc);font-weight:600}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:18px;margin:14px 0;max-width:640px}
+.empty p:last-child{margin-bottom:0}
+/* tables */
+table{border-collapse:collapse;width:100%}
+th{font-size:14px;color:var(--mute);font-weight:600;text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}
+td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:middle}
+td.r,th.r{text-align:end}
+td .bar{height:14px;background:var(--epic);border-radius:0 4px 4px 0;min-width:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
+.have{display:flex;align-items:center;gap:12px;min-height:48px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);cursor:pointer}
+.have input{width:22px;height:22px;flex:none;accent-color:var(--unc)}
+.have.on b{text-decoration:line-through;text-decoration-thickness:1px;opacity:.75}
+.have .v{margin-inline-start:auto;font-weight:700;white-space:nowrap;padding-inline-start:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 0;font-size:15px}
+.chips span{display:inline-flex;align-items:center;gap:6px}
+.chips .si{--s:18px}
+.si.big{--s:34px}
+.meter{height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;min-width:70px}
+.meter i{display:block;height:100%;background:var(--unc);border-radius:4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;max-width:calc(100vw - 32px)}
+.notes{margin:34px 0 0;border-top:1px solid var(--line);padding-top:12px;color:var(--mute);font-size:15px}
+.notes li{margin:5px 0;max-width:80ch}.notes ul{padding-inline-start:20px;margin:0}
+#tip{position:fixed;z-index:50;display:none;pointer-events:none}#tip.on{display:block}
+@media(max-width:700px){
+  .top{padding:4px 10px}.brand{font-size:16px}.top .site{font-size:14px}
+  .modes{order:3;width:100%}.modes a{flex:1;justify-content:center;padding:0 6px}
+  main{padding:12px 12px 40px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .who li{grid-template-columns:minmax(0,1fr) auto;padding:8px 0}
+  .who .gain{grid-column:1;grid-row:2}
+  .who li>.btn{grid-row:1/3;grid-column:2}
+  .gain .bar{max-width:none}
+  td{padding:8px 5px}th{padding:6px 5px}
+  .hide-s{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="brand">Raid night</p>
+  <nav class="modes" aria-label="Views">
+    <a href="#tonight">Loot</a><a href="#bosses">Bosses</a><a href="#buy">Buy</a><a href="#roster">Roster</a>
+  </nav>
+  <a class="site" href="https://physixtential.github.io/forever-raid-bis/">Forever Raid BiS</a>
+</header>
+<main id="main"><p class="sub">Loading the loot data.</p></main>
+<div id="tip"></div>
+<script src="council.js"></script>
+<script>
+{
+const CLASS={Warrior:"#C69B6D",Paladin:"#F48CBA",Hunter:"#AAD372",Rogue:"#FFF468",Priest:"#E8E8E8",Shaman:"#0070DD",Mage:"#3FC7EB",Warlock:"#8788EE",Druid:"#FF7C0A"};
+// Order of the pictures in specicons.jpg, as on the main site.
+const ICONS=["warrior-arms","warrior-fury","paladin-retribution","hunter-beastmastery","hunter-marksmanship","hunter-survival","hunter-survivalmelee","rogue-assassination","rogue-combat","rogue-subtlety","priest-shadow","shaman-elemental","shaman-enhancement","mage-arcane","mage-fire","mage-frost","warlock-affliction","warlock-demonology","warlock-destruction","druid-balance","druid-feral"];
+const FULL=30;   // a full bar, in DPS: the same scale as the main site
+const PRICES="https://api.github.com/repos/physixtential/wowforever-tsm-public/git/trees/data?recursive=1";
+const RAW="https://raw.githubusercontent.com/physixtential/wowforever-tsm-public/data/";
+const $=id=>document.getElementById(id), main=$("main");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dps=x=>x.toFixed(1);
+const gold=c=>{const g=c/10000;return g>=100?Math.round(g).toLocaleString("en-US")+"g":g>=1?g.toFixed(g<10?1:0)+"g":Math.max(1,Math.round(c/100))+"s"};
+const plural=(n,one,many)=>n+" "+(n===1?one:many||one+"s");
+const today=()=>new Date().toLocaleDateString("en-CA");
+const store={get(k){try{return localStorage.getItem("raidnight-"+k)}catch(e){return null}},set(k,v){try{localStorage.setItem("raidnight-"+k,v)}catch(e){}}};
+
+let C,IC={},TIPS=null,prices=null,priceDay="";
+const state={raiders:[],log:[],raid:null,boss:null,down:[],even:false,open:null};
+const save=()=>{store.set("state",C.encode(state));store.set("ui",JSON.stringify({raid:state.raid,boss:state.boss,down:state.down,even:state.even}))};
+
+// A tier token has no picture of its own, so it borrows its first piece's.
+const icon=(id,q)=>{const k=IC[id]??(C.items.get(id)?.pieces||[]).map(p=>IC[p]).find(x=>x!=null);return `<span class="ic q${q??4}${k==null?" none":""}" aria-hidden="true"${k==null?"":` style="--x:${k%32};--y:${Math.floor(k/32)}"`}></span>`};
+const color=r=>CLASS[r.cls]||"#999";
+const specIcon=r=>{const b=C.builds.get(r.build),i=b?ICONS.indexOf(b.spec):-1;return `<span class="si${i<0?" none":""}" style="--i:${Math.max(0,i)};--c:${color(r)}" aria-hidden="true"></span>`};
+const what=r=>r.build?C.builds.get(r.build).label+(r.cls==="Hunter"||C.builds.get(r.build).label.includes(r.cls)?"":" "+r.cls):r.cls+" "+r.role;
+const person=(r,extra)=>`<span class="nm">${specIcon(r)}<span><b>${esc(r.name)}</b>${r.any?"":`<small>${esc(what(r))}${extra?" · "+extra:""}</small>`}</span></span>`;
+const itemLine=(i,sub)=>`<span class="it" data-tip="${i.itemId||i.id}">${icon(i.itemId||i.id,i.quality)}<span><b class="q${i.quality??4}">${esc(i.name)}</b><small>${sub}</small></span></span>`;
+const toast=t=>{document.querySelector(".toast")?.remove();const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)};
+const SAMPLE="Thunk, fury\nZara, frost mage\nMend, holy priest\nPew, bm hunter\nStab, combat rogue\nGrim, destro\nBoom, balance druid\nLight, ret";
+// Without a roster every spec stands in for a raider, so the page answers from the first tap.
+let SPECS=[];
+const people=()=>state.raiders.length?state.raiders:SPECS;
+const noRoster=()=>state.raiders.length?"":`<div class="empty"><p><b>This is for every spec.</b> Add your raiders to see names and keep track of who won what: one per line, name and spec, like <span class="mute">"Thunk, fury"</span> or <span class="mute">"Zara frost mage"</span>.</p><p class="row"><a class="btn main" href="#roster" style="display:inline-flex;align-items:center;text-decoration:none">Add raiders</a><button class="btn" data-act="sample">Try it with a made-up raid</button></p></div>`;
+
+/* ---- Loot ---- */
+function gainCell(x){
+  if(x.kind==="bis")return `<span class="gain"><span class="bar"><i style="--w:${Math.min(100,x.value/FULL*100)}%"></i></span><span><em class="num">+${dps(x.value)}</em> <small>DPS${x.over?" over "+esc(x.over):", best in slot"}</small></span></span>`;
+  if(x.kind==="near")return `<span class="gain"><span class="bar"><i style="--w:${Math.max(4,100-Math.min(100,x.short/FULL*100))}%"></i></span><span><small>${dps(x.short)} short of best</small></span></span>`;
+  return `<span class="gain"><small>${{wear:x.raider.build?"far from best":"can wear it, not simulated",done:"has something as good",has:"has it"}[x.kind]}</small></span>`;
+}
+function dropCard(item){
+  const rows=C.rank(item,people(),state.log,state.even),win=state.log.filter(w=>w.item===item.id&&w.day===today());
+  const line=x=>`<li class="${x.kind==="bis"?"":x.kind==="near"?"near":"out"}" style="--c:${color(x.raider)}">${person(x.raider,x.wins?plural(x.wins,"drop")+" won":"")}${gainCell(x)}${x.kind==="has"||x.raider.any?"<span></span>":`<button class="btn small" data-act="give" data-item="${item.id}" data-name="${esc(x.raider.name)}">Give</button>`}</li>`;
+  const best=rows.filter(x=>x.kind==="bis"),near=rows.filter(x=>x.kind==="near"),rest=rows.filter(x=>x.kind!=="bis"&&x.kind!=="near");
+  const top=best.concat(near.slice(0,Math.max(0,4-best.length))),more=near.slice(Math.max(0,4-best.length)).concat(rest);
+  return `<section class="card"><header>${itemLine(item,esc(item.slot))}
+    ${win.length?`<span class="row"><span class="won">Given to ${win.map(w=>esc(w.name)).join(", ")}</span><button class="btn small" data-act="undo" data-item="${item.id}">Undo</button></span>`:""}</header>
+    ${top.length?`<ul class="who">${top.map(line).join("")}</ul>`:`<p class="sub">Nobody has a use for it that the simulation can measure.</p>`}
+    ${more.length?`<details class="fold"><summary>${plural(more.length,"other")} can wear it</summary><ul class="who">${more.map(line).join("")}</ul></details>`:""}</section>`;
+}
+function lootView(){
+  const bosses=[...new Set([...C.items.values()].filter(i=>i.raid===state.raid).map(i=>i.boss))];
+  if(!bosses.includes(state.boss))state.boss=bosses[0];
+  const list=[...C.items.values()].filter(i=>i.raid===state.raid&&i.boss===state.boss).sort((a,b)=>a.name.localeCompare(b.name));
+  const down=state.down.map(id=>C.items.get(id)).filter(Boolean);
+  return `<h1>What dropped?</h1>${noRoster()}
+  <div class="row">${C.raids.map(r=>`<button class="btn small" data-act="raid" data-raid="${esc(r)}" aria-pressed="${r===state.raid}">${esc(r)}</button>`).join("")}</div>
+  <div class="bosses" role="group" aria-label="Boss">${bosses.map(b=>`<button class="btn small" data-act="boss" data-boss="${esc(b)}" aria-pressed="${b===state.boss}">${esc(b)}</button>`).join("")}</div>
+  <ul class="drops">${list.map(i=>`<li><button class="pick" data-act="drop" data-item="${i.id}" aria-pressed="${state.down.includes(i.id)}">${itemLine(i,esc(i.slot))}</button></li>`).join("")}</ul>
+  ${down.length?`<h2>Who gains most</h2><div class="row">${state.raiders.length?`<button class="btn small" data-act="even" aria-pressed="${state.even}">Fewest wins first</button>`:""}<button class="btn small" data-act="clear">Clear the list</button></div>${down.map(dropCard).join("")}`:`<p class="sub" style="margin-top:14px">Tap each item that dropped.</p>`}
+  ${notes()}`;
+}
+
+/* ---- Bosses ---- */
+function bossView(){
+  const all=C.raids.map(r=>[r,C.board(r,people())]),max=Math.max(1,...all.flatMap(([,b])=>b.map(x=>x.worth)));
+  const top=all.flatMap(([r,b])=>b.map(x=>({r,...x}))).sort((a,b)=>b.worth-a.worth)[0];
+  return `<h1>${top.worth?esc(top.boss)+" is worth most"+(state.raiders.length?" to your raid":""):"Your raid has everything"}</h1>${noRoster()}
+  <p class="sub">Average gain per drop: the biggest DPS gain ${state.raiders.length?"anyone in your roster":"any spec"} would get from each item, averaged over everything the boss can drop. Real drop rates are not known, so every item counts the same.</p>
+  ${all.map(([r,b])=>`<h2>${esc(r)}</h2><table><thead><tr><th>Boss</th><th>DPS per drop</th><th class="r">Still needed</th><th class="hide-s">Most wanted</th></tr></thead><tbody>${b.map(x=>`<tr><td><b>${esc(x.boss)}</b></td><td style="width:26%"><div class="row" style="flex-wrap:nowrap"><div class="bar" style="width:${x.worth/max*100}%" title="${dps(x.worth)}"></div><span class="num">${dps(x.worth)}</span></div></td><td class="r num">${x.needs}</td><td class="hide-s">${x.wants.slice(0,1).map(w=>`<span data-tip="${w.item.id}"><b class="q${w.item.quality}">${esc(w.item.name)}</b></span><span class="chips">${w.needs.slice(0,4).map(n=>`<span>${specIcon(n.raider)}${esc(n.raider.name)}</span>`).join("")}${w.needs.length>4?`<span class="mute">and ${w.needs.length-4} more</span>`:""}</span>`).join("")||'<span class="mute">nothing</span>'}</td></tr>`).join("")}</tbody></table>`).join("")}`;
+}
+
+/* ---- Buy ---- */
+function buyView(){
+  if(!prices)return `<h1>For sale now</h1><p class="sub">${prices===null?"Loading prices.":"No prices could be loaded. Try again later."}</p>`;
+  const some=state.raiders.some(r=>r.build),who=some?state.raiders:SPECS;
+  const rows=C.forSale(prices,who);
+  const best=rows.filter(r=>r.who[0].short===0),near=rows.filter(r=>r.who[0].short>0);
+  const table=list=>`<table><thead><tr><th>Item</th><th class="r">Price</th><th>For</th></tr></thead><tbody>${list.map(r=>`<tr><td>${itemLine({itemId:r.itemId,name:r.name,quality:null},r.slot).replaceAll("qnull","q4").replaceAll("qundefined","q4")}</td><td class="r num"><b>${gold(r.price)}</b></td><td><span class="chips">${r.who.slice(0,5).map(w=>`<span>${specIcon(w.raider)}<span>${esc(w.raider.name)}${w.short?` <span class="mute num">${dps(w.short)} short</span>`:""}</span></span>`).join("")}${r.who.length>5?`<span class="mute">and ${r.who.length-5} more</span>`:""}</span></td></tr>`).join("")}</tbody></table>`;
+  return `<h1>For sale now</h1><p class="sub">Lowest auction on Normal Alliance (US) as of ${esc(priceDay)}, from TradeSkillMaster. ${some?"Only what your raiders still need.":"For every spec. Add a roster to see only what your raiders need."}</p>
+  <h2>Best in slot</h2>${best.length?table(best):`<p class="sub">Nothing at the moment.</p>`}
+  <h2>Close to best, while you wait for the drop</h2>${near.length?table(near):`<p class="sub">Nothing at the moment.</p>`}`;
+}
+
+/* ---- Roster ---- */
+function rosterView(){
+  const r=state.raiders.find(x=>x.name===state.open);
+  if(r)return sheetView(r);
+  return `<h1>${state.raiders.length?plural(state.raiders.length,"raider"):"Who is in the raid?"}</h1>
+  <div class="cols"><section><label class="f" for="add">Add raiders, one per line</label><textarea id="add" placeholder="${esc(SAMPLE.split("\n").slice(0,4).join("\n"))}" autocomplete="off" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn main" data-act="add">Add</button>${state.raiders.length?"":`<button class="btn" data-act="sample">Use a made-up raid</button>`}</div><p class="sub" id="addnote" role="status" style="margin-top:8px"></p></section>
+  <section><p class="sub">Name and spec in your own words. Tanks and healers can be listed too, but the simulation only measures damage, so their gain is not known.</p><p class="sub">Everything stays in this browser. To use it on another device, copy the code and paste it into the same box there.</p>
+  ${state.raiders.length?`<div class="row"><button class="btn small" data-act="copy">Copy code</button><button class="btn small" data-act="log">Copy loot log</button><button class="btn small" data-act="wipe">Start over</button></div>`:""}</section></div>
+  ${state.raiders.length?`<table style="margin-top:20px"><thead><tr><th>Raider</th><th>Best set</th><th class="r">Won</th><th></th></tr></thead><tbody>${state.raiders.map(r=>{
+    const s=C.sheet(r).filter(x=>x.drop),n=s.filter(x=>x.has).length;
+    return `<tr><td>${person(r)}</td><td>${r.build?`<div class="row" style="flex-wrap:nowrap"><span class="num">${n}/${s.length}</span><div class="meter" style="flex:1;max-width:160px"><i style="width:${s.length?n/s.length*100:0}%"></i></div></div>`:'<span class="mute">not simulated</span>'}</td><td class="r num">${state.log.filter(w=>w.name===r.name).length}</td><td class="r"><button class="btn small" data-act="open" data-name="${esc(r.name)}">Open</button></td></tr>`}).join("")}</tbody></table>`:""}`;
+}
+function sheetView(r){
+  const s=C.sheet(r),left=s.filter(x=>x.drop&&!x.has),by=new Map();
+  for(const x of left){const k=x.drop.raid+": "+x.drop.boss;(by.get(k)||by.set(k,[]).get(k)).push(x)}
+  const won=state.log.filter(w=>w.name===r.name);
+  return `<p><button class="btn small" data-act="back">Back to the roster</button></p>
+  <div class="row" style="gap:12px;margin:8px 0">${specIcon(r).replace('class="si','class="si big')}<h1 style="margin:0">${esc(r.name)}</h1></div>
+  <div class="row"><label class="f" for="spec" style="margin:0">Build</label><select id="spec" data-act="spec" style="width:auto;max-width:100%">${Object.keys(CLASS).map(c=>`<optgroup label="${c}">${C.buildList.filter(b=>b.cls===c).map(b=>`<option value="${b.id}"${b.id===r.build?" selected":""}>${esc(b.label)}</option>`).join("")}${["tank","healer"].map(x=>`<option value="${c}/${x}"${!r.build&&r.cls===c&&r.role===x?" selected":""}>${c} ${x}</option>`).join("")}</optgroup>`).join("")}</select><button class="btn small" data-act="remove">Remove from roster</button></div>
+  ${r.build?`<div class="cols"><section><h2>Best set</h2><p class="sub">Tick what they have. The number is what the piece adds over the next best item.</p>${s.map(x=>`<label class="have${x.has?" on":""}"><input type="checkbox" data-act="have" data-id="${x.id}"${x.has?" checked":""}>${itemLine(x,esc(x.slot)+" · "+esc(x.drop?x.drop.boss:x.source.replace(/^drop /,"")))}${x.value!=null?`<span class="v num">+${dps(x.value)}</span>`:""}</label>`).join("")}</section>
+  <section><h2>Where to go</h2>${by.size?[...by].sort((a,b)=>b[1].reduce((n,x)=>n+(x.value||0),0)-a[1].reduce((n,x)=>n+(x.value||0),0)).map(([k,xs])=>`<p style="margin:10px 0 2px"><b>${esc(k)}</b></p><p class="sub" style="margin:0">${xs.map(x=>`<span data-tip="${x.itemId}">${esc(x.drop.name)}</span>`).join(", ")}</p>`).join(""):`<p class="sub">Nothing left to get in these raids.</p>`}
+  ${won.length?`<h2>Won</h2>${won.map(w=>`<p class="sub" style="margin:4px 0">${esc(w.day)}: ${esc(C.items.get(w.item)?.name)}</p>`).join("")}`:""}</section></div>`:`<p class="sub" style="margin-top:14px">The simulation only covers damage, so there is no best set for this role.</p>`}`;
+}
+const notes=()=>`<div class="notes"><ul>
+  <li>The number is what the item adds to that spec's simulated best set over the next best item in the game. Someone wearing older gear usually gains more. Tick what a raider already has (Roster, Open) and the number becomes the gain over that.</li>
+  <li>"Short of best" means the set would lose that much DPS with this item instead of the best one. A gap of 1 or 2 DPS is within the error of the simulation.</li>
+  <li>Numbers from <a href="https://physixtential.github.io/forever-raid-bis/">Forever Raid BiS</a>, ${esc(C.updated)}, WoWSims ${esc(C.wowsims)}.</li></ul></div>`;
+
+/* ---- drawing and actions ---- */
+const VIEWS={tonight:lootView,bosses:bossView,buy:buyView,roster:rosterView};
+let view="tonight";
+function draw(keep){
+  const y=scrollY;
+  for(const a of document.querySelectorAll(".modes a"))a.getAttribute("href")==="#"+view?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+  main.innerHTML=VIEWS[view]();
+  scrollTo(0,keep?y:0);
+}
+function go(){const h=location.hash.slice(1);if(C.isCode(h)){take(h);history.replaceState(null,"","#roster")}const v=location.hash.slice(1);view=VIEWS[v]?v:"tonight";if(view!=="roster")state.open=null;if(view==="buy")loadPrices();draw()}
+function take(code){const s=C.decode(code);if(!s)return false;state.raiders=s.raiders;state.log=s.log;save();return true}
+async function copy(text,done){try{await navigator.clipboard.writeText(text);toast(done)}catch(e){const t=$("add");if(t){t.value=text;t.select();toast("Copy the text in the box")}}}
+const ACT={
+  sample(){state.raiders=C.parseRoster(SAMPLE).raiders;save();location.hash="tonight";view="tonight";draw()},
+  raid(d){state.raid=d.raid;state.boss=null},
+  boss(d){state.boss=d.boss},
+  drop(d){const id=+d.item,i=state.down.indexOf(id);i<0?state.down.push(id):state.down.splice(i,1)},
+  clear(){state.down=[]},
+  even(){state.even=!state.even},
+  give(d){const r=state.raiders.find(x=>x.name===d.name),id=+d.item;state.log.push({item:id,name:r.name,day:today()});r.have.add(id);toast(C.items.get(id).name+" to "+r.name)},
+  undo(d){const id=+d.item;for(let i=state.log.length;i--;)if(state.log[i].item===id&&state.log[i].day===today()){const n=state.log[i].name;state.raiders.find(x=>x.name===n)?.have.delete(id);state.log.splice(i,1);break}},
+  add(){
+    const text=$("add").value;
+    if(C.isCode(text)){if(take(text)){draw();toast("Roster loaded")}else $("addnote").textContent="That code is not complete. Copy it again.";return "keep"}
+    const {raiders,failed}=C.parseRoster(text);let n=0;
+    for(const r of raiders)if(!state.raiders.some(x=>x.name.toLowerCase()===r.name.toLowerCase())){state.raiders.push(r);n++}
+    save();draw(true);
+    $("addnote").textContent=(n?plural(n,"raider")+" added. ":"")+(failed.length?"Spec not recognised, so not added: "+failed.join("; ")+". Fix and add again.":"");
+    $("add").value=failed.join("\n");return "keep"},
+  open(d){state.open=d.name;draw();return "keep"},
+  back(){state.open=null;draw();return "keep"},
+  remove(){const n=state.open;state.raiders=state.raiders.filter(x=>x.name!==n);state.open=null;toast(n+" removed")},
+  copy(){copy(C.encode(state),"Code copied");return "keep"},
+  log(){copy(["date,raider,item"].concat(state.log.map(w=>`${w.day},${w.name},"${C.items.get(w.item).name.replaceAll('"','""')}"`)).join("\n"),"Loot log copied");return "keep"},
+  wipe(d,el){if(el.dataset.sure){state.raiders=[];state.log=[];state.down=[];toast("Roster cleared")}else{el.dataset.sure=1;el.textContent="Tap again to delete the roster and loot log";return "keep"}},
+};
+main.addEventListener("click",e=>{const el=e.target.closest("[data-act]");if(!el||!ACT[el.dataset.act])return;const r=ACT[el.dataset.act](el.dataset,el);if(r!=="keep"){save();draw(true)}});
+main.addEventListener("change",e=>{
+  const el=e.target,r=state.raiders.find(x=>x.name===state.open);if(!r)return;
+  if(el.dataset.act==="have"){const id=+el.dataset.id;el.checked?r.have.add(id):r.have.delete(id);save();draw(true)}
+  if(el.dataset.act==="spec"){const b=C.builds.get(el.value);if(b){r.build=b.id;r.cls=b.cls;r.role="dps"}else{[r.cls,r.role]=el.value.split("/");r.build=null}save();draw(true)}
+});
+/* the game's own tooltip, on pointers that can hover */
+if(matchMedia("(hover:hover)").matches){const tip=$("tip");
+  document.addEventListener("pointermove",e=>{const el=e.target.closest?.("[data-tip]");const t=el&&TIPS&&TIPS[el.dataset.tip];if(!t){tip.className="";return}
+    if(tip.dataset.id!==el.dataset.tip){tip.innerHTML=t[3];tip.dataset.id=el.dataset.tip}tip.className="on";
+    const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(e.clientX+16,innerWidth-w-8)+"px";tip.style.top=Math.max(8,Math.min(e.clientY+16,innerHeight-h-8))+"px"})}
+
+async function loadPrices(){
+  if(prices)return;
+  const read=(rows,day)=>{prices=new Map(rows);priceDay=day;if(view==="buy")draw(true)};
+  try{   // the newest snapshot, straight from the market watch repository
+    const tree=(await (await fetch(PRICES)).json()).tree.map(x=>x.path).filter(p=>/^realm\/normal-alliance\/\d+\.csv\.gz$/.test(p)).sort(),last=tree[tree.length-1];
+    const text=await new Response((await fetch(RAW+last)).body.pipeThrough(new DecompressionStream("gzip"))).text();
+    const lines=text.trim().split("\n"),head=lines[0].split(","),min=head.length-head.indexOf("minBuyout");
+    read(lines.slice(1).map(l=>{const c=l.split(",");return [+c[0],+c[c.length-min]||0]}).filter(x=>x[1]>0),new Date(+last.match(/(\d+)\.csv/)[1]*1000).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"}));
+  }catch(e){
+    try{const p=await (await fetch("prices.json")).json();read(p.items,new Date(p.updated*1000).toLocaleDateString([],{day:"numeric",month:"long"}))}
+    catch(e2){prices=undefined;if(view==="buy")draw(true)}
+  }
+}
+const get=async n=>{for(const p of ["../","./"]){try{const r=await fetch(p+n);if(r.ok)return await r.json()}catch(e){}}throw Error(n)};
+(async()=>{
+  let data;try{data=await get("bis-data.json")}catch(e){main.innerHTML="<p>The loot data could not be loaded. Reload the page to try again.</p>";return}
+  C=Council.create(data);C.updated=data.updated;SPECS=C.buildList.map(b=>({name:b.label+(b.label.includes(b.cls)?"":" "+b.cls),build:b.id,cls:b.cls,role:"dps",have:new Set(),any:true}));C.wowsims=data.wowsims;state.raid=C.raids[0];
+  try{IC=await get("iconidx.json")}catch(e){}
+  const old=store.get("state"),s=old&&C.decode(old);if(s){state.raiders=s.raiders;state.log=s.log}
+  try{const u=JSON.parse(store.get("ui")||"{}");if(C.raids.includes(u.raid))state.raid=u.raid;state.boss=u.boss||null;state.down=(u.down||[]).filter(id=>C.items.has(id));state.even=!!u.even}catch(e){}
+  addEventListener("hashchange",go);go();
+  get("tips.json").then(t=>{TIPS=t}).catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>

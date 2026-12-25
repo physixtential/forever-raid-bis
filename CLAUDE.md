@@ -1,0 +1,7 @@
+# Forever Raid BiS (published files)
+
+- Every file in the root except `STATUS.md` and `CLAUDE.md` is generated on the PC and overwritten by its next publish. Do not edit those here.
+- `raid/` is written by hand. Rules are in `raid/council.js` (no page code), the page is `raid/index.html`. Run `node --test raid/test/council.test.js` after any change.
+- The raid page reads the root's `bis-data.json`; what each number means is in its `about` field. `schema` goes up only when a field is renamed or removed.
+- Keep the main site's look: Cinzel headings, Source Sans 3, its colours, its class colours, 30 DPS as a full bar.
+- Say plainly what is simulated, what is assumed and what is not known.
