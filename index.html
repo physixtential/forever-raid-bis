@@ -456,13 +456,13 @@ function sitFight(e){
 }
 function sitBuild(b){
   const s=b.sit||[],r=s.filter(e=>e.r),o=s.filter(e=>!e.r);
-  if(!s.length)return `<div><h4>${esc(b.label)}</h4><p class="mute">No situational item adds 1% or more.</p></div>`;
+  if(!s.length)return `<div><h4>${esc(b.label)}</h4><p class="mute">No situational item adds enough DPS to list.</p></div>`;
   return `<div><h4>${esc(b.label)}</h4>${r.length?`<h5>In the current raids</h5>${r.map(sitFight).join("")}`:""}${o.length?`<h5>Other fights</h5>${o.map(sitFight).join("")}`:""}</div>`;
 }
 function sitBlock(bs){
   if(!bs.some(b=>b.sit&&b.sit.length))return "";
   const n=new Set(bs.flatMap(b=>(b.sit||[]).flatMap(e=>[...e.it.map(x=>x.id),...(e.all?e.all.ids:[])]))).size;
-  return `<details class="more"><summary>Situational items: ${n} item${n===1?"":"s"} worth 1% or more against some bosses or in some places</summary><p class="mute" style="font-size:13px">The sets above are simulated against a boss with no creature type, in Hyjal Summit's terrain (forest and mountains). Items whose bonus only works against one kind of enemy, in other places, at some times of day or in water get no credit there. Each was swapped into the set on its own, in a fight where its bonus works, and compared with the same set in that fight. Listed when it adds at least 1% DPS. Where several add DPS in one fight they were also worn together, which can count a set bonus. ± is the sim's margin of error.</p><div class="cols">${bs.map(sitBuild).join("")}</div></details>`;
+  return `<details class="more"><summary>Situational items: ${n} item${n===1?"":"s"} that add DPS against some bosses or in some places</summary><p class="mute" style="font-size:13px">The sets above are simulated against a boss with no creature type, in Hyjal Summit's terrain (forest and mountains). Items whose bonus only works against one kind of enemy, in other places, at some times of day or in water get no credit there. Each was swapped into the set on its own, in a fight where its bonus works, and compared with the same set in that fight. Listed when it adds at least 1% DPS. Green items stay out of the sets, so one with a bonus in Hyjal's terrain is listed whenever it adds DPS there. Where several add DPS in one fight they were also worn together, which can count a set bonus. ± is the sim's margin of error.</p><div class="cols">${bs.map(sitBuild).join("")}</div></details>`;
 }
 function bisView(){
   const s=SPECS.find(x=>x.key===st.spec)||SPECS[1];st.spec=s.key;
