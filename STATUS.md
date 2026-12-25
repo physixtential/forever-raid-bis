@@ -5,6 +5,7 @@ state: live, raid night page waiting on a branch
 updated: 2026-12-25
 next: Merge claude/next-2027 so raid/ goes live next to the site
 live: https://physixtential.github.io/forever-raid-bis/
+page: https://claude.ai/artifact/6gAVvcJSNfyGaxgAJ5VgM9
 ---
 # Status
 
@@ -12,7 +13,7 @@ live: https://physixtential.github.io/forever-raid-bis/
 
 **Next**
 
-1. Merge this branch. The page is then at https://physixtential.github.io/forever-raid-bis/raid/.
+1. Merge this branch. Until then the page can be used at https://claude.ai/artifact/6gAVvcJSNfyGaxgAJ5VgM9 (private, prices from a saved snapshot). After the merge it is at https://physixtential.github.io/forever-raid-bis/raid/.
 2. Check that the PC's publish step leaves the `raid/` folder alone. The README says files here are overwritten; whether other folders are deleted is not known from here.
 3. Add a "Raid night" link to the site's top bar, in the generator on the PC.
 
