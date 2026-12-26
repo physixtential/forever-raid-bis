@@ -6,6 +6,7 @@ what it falls back to when GitHub cannot be reached. Standard library only.
 
     python3 raid/prices.py [snapshot.csv.gz]
 """
+
 import csv
 import gzip
 import io
@@ -33,11 +34,18 @@ def main():
         name = max(p for p in paths if re.fullmatch(r"realm/normal-alliance/\d+\.csv\.gz", p))
         raw = get(RAW + name)
     updated = int(re.search(r"(\d+)\.csv\.gz$", name).group(1))
-    wanted = {i for b in json.loads((HERE.parent / "bis-data.json").read_text())["builds"]
-              for g in b["gear"] for i in [g["itemId"]] + [n["itemId"] for n in g["nextBest"]]}
+    wanted = {
+        i
+        for b in json.loads((HERE.parent / "bis-data.json").read_text())["builds"]
+        for g in b["gear"]
+        for i in [g["itemId"]] + [n["itemId"] for n in g["nextBest"]]
+    }
     rows = csv.DictReader(io.StringIO(gzip.decompress(raw).decode("utf-8")))
-    items = sorted([int(r["itemId"]), int(float(r["minBuyout"]))] for r in rows
-                   if int(r["itemId"]) in wanted and r["minBuyout"] and float(r["minBuyout"]) > 0)
+    items = sorted(
+        [int(r["itemId"]), int(float(r["minBuyout"]))]
+        for r in rows
+        if int(r["itemId"]) in wanted and r["minBuyout"] and float(r["minBuyout"]) > 0
+    )
     (HERE / "prices.json").write_text(json.dumps({"updated": updated, "items": items}, separators=(",", ":")) + "\n")
     print(f"{len(items)} items, snapshot {updated}")
 
