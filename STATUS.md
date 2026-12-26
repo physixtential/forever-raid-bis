@@ -23,5 +23,5 @@ page: https://claude.ai/artifact/6gAVvcJSNfyGaxgAJ5VgM9
 
 ## Log
 
-- 2026-12-26: the PC's sets of 25 December (Survival, weaving, Fire, Arms) and that evening's prices brought in. All tests pass on them.
+- 2026-12-26: the PC's sets of 25 December (Survival, weaving, Fire, Arms) and that evening's prices brought in. All tests pass on them, and GitHub now runs them after every publish.
 - 2026-12-25: raid night page: loot, bosses, buy, roster. Works for every spec before a roster is added. 12 tests on the published data; the whole page driven in Chromium at 390, 720 and 1200 px.

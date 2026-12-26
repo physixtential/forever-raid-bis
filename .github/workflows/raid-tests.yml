@@ -1,0 +1,11 @@
+name: Raid page tests
+# The PC replaces the data in the root with every publish. This says at once if the raid page can no longer read it.
+on: push
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: node --test raid/test/council.test.js
