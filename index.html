@@ -135,6 +135,23 @@ details.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex
 .mini .ic{--s:18px!important;margin:1px 4px 1px 0!important}
 .sitf{margin:8px 0 0;font-weight:700}.sitf .mute{font-weight:400}
 .cols h5{margin:12px 0 2px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+/* how many specs want an item, and its other options */
+.cl{display:flex;flex-wrap:wrap;gap:4px 6px;padding-inline-start:46px;margin-top:1px}
+.ct,.og{font-size:12.5px;line-height:1.3;min-height:24px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);white-space:nowrap}
+button.ct,.og{cursor:pointer}button.ct:hover,.og:hover{border-color:var(--ink)}
+.ct.c2{border-color:var(--warn);color:var(--warn);font-weight:600}
+.ct.c3{border-color:var(--warn);background:var(--warn);color:var(--bg);font-weight:700}
+.og{border-radius:6px;color:var(--ink)}
+.ct[aria-expanded=true],.og[aria-expanded=true]{outline:2px solid var(--epic)}
+.drop .sub .ct{margin-inline-start:-1px}.drop .btns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.drop .og{font-size:13px;min-height:30px;padding:0 10px}
+.ox,.wx{padding:4px 0 4px 46px;font-size:13px;line-height:1.35}
+.drop .ox{grid-column:1/-1;padding-bottom:8px}
+.ox p,.wx p{margin:2px 0}.ox ul{margin:0;padding:0;list-style:none}.ox li{margin:1px 0}
+.ox .ic{--s:18px!important;border-radius:3px!important;margin:1px 4px 1px 0!important}.ox .it a{font-weight:400}
+.ox .ob{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 12px;padding:4px 0;border-top:1px solid var(--line)}
+.ox .ob li{display:inline-block;margin-inline-end:14px}
+.wl{display:flex;flex-wrap:wrap;gap:2px 10px}.wl a{text-decoration:none;white-space:nowrap}
+.sx{color:var(--mute);white-space:nowrap}
 /* search results */
 .res{border-top:1px solid var(--line)}
 .res>div{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:4px 14px;padding:6px 4px;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
@@ -247,6 +264,8 @@ details.more summary{cursor:pointer;font-weight:700;min-height:40px;display:flex
 <li><b>± after a number:</b> how far the true value could be from it (two standard errors). On an item's value or a next-best gap it is the error of the difference between two sims that use the same 12,500 fights, so a gap smaller than its ± is a tie. On a set's DPS it is the error of that set's average over the 12,500 fights.</li>
 <li><b>PvP gear</b> is left out of the sets. Where swapping one PvP item into a set adds DPS, the spec page says so under its title.</li>
 <li><b>Next best:</b> the two best other items for a slot and how much DPS each gives up, each tried in the full set one at a time. Slots holding a set piece whose bonus is active show none, since changing them breaks the bonus.</li>
+<li><b>"12 specs want this":</b> how many of the 21 DPS specs have the item in a best set. A spec counts once, however many of its builds use it. Orange means 4 or more specs want the same raid drop, solid orange 8 or more. Tier pieces count every spec that wants the same token. Click it to see which specs.</li>
+<li><b>Other options:</b> on items 4 or more specs want, what else comes close: up to five items within 10 DPS, or the two closest, each with how many specs have it as their own best. Pointing at any item in a set shows the same for that build.</li>
 <li><b>Allowed gear:</b> rare quality or better, from a WoW Forever source open to Alliance and the class, including the raid tier 1 gloves and legs (item level 70 and 72), though no boss has been seen dropping their tokens yet (marked "raid version may not be available yet"). Each class's tier 1 shoulders, gloves, legs and boots also have a crafted version: item level 60, made with Blacksmithing, Leatherworking or Tailoring at 300, counting toward the same set bonus, but only one crafted tier piece can be worn at a time (two with the Rousing Seed Pod). The simulation tries those too; no best set ends up wearing one. Items a spec's professions can't use or make are left out. No PvP gear and no items with random stats.</li>
 </ul>
 <h2>Simulation settings</h2>
@@ -290,6 +309,56 @@ const st={mode:null,raid:load("raid")||"hyjal",lview:"all",pool:new Set((load("p
 const bossName=b=>b==="boss not documented"?"Boss not known":b;
 const W=g=>Math.max(4,Math.min(100,g/FULL*100)).toFixed(0)+"%";
 
+/* ---------- how many specs want an item, and what else comes close ---------- */
+const HOT=4,HOT2=8;  // specs wanting an item: from HOT on it stands out and lists its other options, from HOT2 on more so
+const OUT=/may not be available yet/;
+let IDX=null;  // {item id: {e: an entry of it, b: Set of builds with it in their best set}}, and each build's entries
+const idx=()=>{
+  if(IDX||!S)return IDX;
+  IDX={};
+  const at=e=>IDX[e.id]=IDX[e.id]||{e,b:new Set()};
+  for(const bs of Object.values(S.specs))for(const b of bs)for(const r of b.rows||[])for(const e of r.found){at(e).b.add(b.build);for(const x of [...e.alt||[],...e.more||[]])at(x)}
+  return IDX;
+};
+const entries=b=>{const k=bspec(b),x=k&&S.specs[k.key].find(y=>y.build===b);return x?(x.rows||[]).flatMap(r=>r.found):[]};
+// The raid drop an item comes from when that drop is shared: a tier token or the Head of Onyxia. Crafted tier isn't.
+const dropOf=e=>L&&!/^crafted/.test(e.src||"")?L.all.find(it=>it.al&&it.al.includes(e.n)):null;
+const specsOf=bs=>{const k=new Set([...bs].map(b=>bspec(b)));return SPECS.filter(s=>k.has(s))};
+function want(e){const d=dropOf(e),x=idx()&&IDX[e.id];return {d,s:specsOf(d?Object.keys(d.w):x?x.b:[])}}
+const wantText=(n,d)=>{const t=d?(/^Head of/.test(d.n)?" its quest item":" its token"):" this";return n===1?`1 spec wants${t}`:`${n} specs want${t}`};
+const wantCls=(n,raid)=>"ct"+(raid?n>=HOT2?" c3":n>=HOT?" c2":"":"");
+const FREE="Not a raid drop, so specs don't compete for it in a raid";
+const alsoFor=x=>{const {s,d}=want(x),n=s.length;return !n?"not best for any spec":d?wantText(n,d).replace(" its "," the "):`best for ${n} spec${n>1?"s":""}`};  // who else is after an option
+const options=e=>[...e.alt||[],...e.more||[]];
+const gap=x=>(Math.abs(x.d)<0.05?"±0":sgn(x.d))+(x.e?" ±"+num(x.e):"");
+const noOpt=e=>e.lock?"Set piece: changing it breaks the set bonus.":e.part?"One-handed weapons haven't been tried in this off hand yet, so there's no reliable list.":options(e).length?"":"No other option on record.";
+function optList(e){
+  const no=noOpt(e);if(no)return `<p class="mute">${no}</p>`;
+  return `<ul>${options(e).map(x=>`<li>${link(x)} <b>${gap(x)}</b>${OUT.test(x.src||"")?` <span class="soon">may not be available yet</span>`:""} <span class="sx" title="${esc(x.src||"")}">${alsoFor(x)}</span></li>`).join("")}</ul>`;
+}
+const wantList=s=>`<div class="wl">${s.map(x=>`<a href="#${x.key}">${si(x)} ${esc(x.n)} ${esc(CLASS[x.c][0])}</a>`).join("")}</div>`;
+// The hover's second box on BiS sets: who wants the item and, on a set's own item, its other options there.
+window.tipExtra=el=>{
+  if(st.mode!=="bis"||!idx())return "";
+  const m=/item=(\d+)/.exec(el.getAttribute("href")||""),x=m&&IDX[m[1]];if(!x)return "";
+  const own=el.closest("[data-own]"),e=own?entries(own.dataset.own).find(y=>y.s===own.dataset.slot)||x.e:x.e,{s,d}=want(e);
+  let h=`<div class="w${e.raid||d?s.length>=HOT2?" w3":s.length>=HOT?" w2":"":""}">${s.length?wantText(s.length,d):"In no spec's best set"}</div>`;
+  if(s.length)h+=`<div>${s.map(y=>`<span style="color:${CLASS[y.c][1]}">${esc(y.n)}</span>`).join(", ")}</div>`;
+  if(own){
+    if(!e.raid&&!d)h+=`<div class="m">Not a raid drop</div>`;
+    const no=noOpt(e);
+    h+=`<div class="h">Other options</div>`+(no?`<div class="m">${no}</div>`:options(e).map(y=>`<div class="o"><span class="q${+y.q||0}">${esc(y.n)}</span><span>${gap(y)}</span></div><div class="m">${OUT.test(y.src||"")?"may not be available yet · ":""}${alsoFor(y)}</div>`).join(""));
+  }
+  return h;
+};
+$("main").addEventListener("click",e=>{
+  const t=e.target.closest("button.ct,.og");if(!t)return;
+  const d=t.closest(".drop");
+  if(d&&t.matches(".ct")){d.querySelector(".tg").click();return}
+  const p=t.closest(".drop,.gi").querySelector(t.matches(".ct")?".wx":".ox");
+  p.hidden=!p.hidden;t.setAttribute("aria-expanded",!p.hidden);
+});
+
 /* ---------- raid loot ---------- */
 const bcol=b=>CBYNAME[L.builds[b]&&L.builds[b].c]||"#888";
 const NEAR=5;  // a build within this many DPS of its best set counts as close
@@ -307,7 +376,7 @@ function specChips(it,only){
 function subline(it,showRaid){
   const n=Object.keys(it.w).length,m=[esc(it.slot)];
   if(showRaid)m.push(`<b>${esc(it.raid)}</b>`);
-  if(n){const k=new Set(Object.keys(it.w).map(b=>bspec(b)||b)).size;m.push(`BiS for ${k} spec${k>1?"s":""}${n>k?` (${n} builds)`:""}`)}
+  if(n){const k=new Set(Object.keys(it.w).map(b=>bspec(b)||b)).size;m.push(`<button type="button" class="${wantCls(k,true)}" title="In the best set of ${k} spec${k>1?"s":""}${n>k?` (${n} builds)`:""}: show which">${wantText(k)}</button>`)}
   return m.join(" · ");
 }
 function detail(it){
@@ -321,10 +390,13 @@ function detail(it){
   if(it.al&&it.al.length)h+=`<h4>Turns into</h4><p class="mute" style="margin:0">${it.al.map(esc).join(", ")}</p>`;
   return h;
 }
+function dropOptions(it){  // each build's other options for the slot this drop fills in its best set
+  return bisOf(it).map(([b])=>{const e=entries(b).find(x=>x.id===it.id||(it.pc&&it.pc[b]===x.n));return e?`<div class="ob"><span>${si(bspec(b))} ${esc(bname(b))}</span>${optList(e)}</div>`:""}).join("");
+}
 function dropRow(it,showRaid){
   const chips=specChips(it)||`<span class="none2">Not in any DPS spec's best set${(it.u||[]).length?"":"; no DPS spec can wear it"}</span>`;
   const extra=Object.keys(it.w).length-6;
-  return `<div class="drop"><div class="di">${link(it)}<span class="sub">${subline(it,showRaid)}</span></div><div class="chips">${chips}</div><button type="button" class="tg" aria-expanded="false">${extra>0?`All ${Object.keys(it.w).length} builds`:"Details"}</button><div class="dx">${detail(it)}</div></div>`;
+  return `<div class="drop"><div class="di">${link(it)}<span class="sub">${subline(it,showRaid)}</span></div><div class="chips">${chips}</div><div class="btns">${S&&specsOf(Object.keys(it.w)).length>=HOT?`<button type="button" class="og" aria-expanded="false">Other options</button>`:""}<button type="button" class="tg" aria-expanded="false">${extra>0?`All ${Object.keys(it.w).length} builds`:"Details"}</button></div><div class="dx">${detail(it)}</div>${S&&specsOf(Object.keys(it.w)).length>=HOT?`<div class="ox" hidden><p class="mute">What each build could wear instead, and the DPS it gives up</p>${dropOptions(it)}</div>`:""}</div>`;
 }
 const R=()=>st.raid+"-loot";
 const setRaid=()=>{if(L)L.items=L.all.filter(x=>x.raid===RN(st.raid))};
@@ -420,7 +492,7 @@ function sideBis(){
   $("side").innerHTML=h;
 }
 const shortSrc=s=>/^T1 token:.*may not be available yet/.test(s||"")?"raid token: no boss seen dropping it yet · a crafted item level 60 version exists":s||"";
-function gitem(e){
+function gitem(e,b){
   const m=[];
   if(e.en!=null)m.push(e.en?esc(e.en):"no enchant");
   if(st.src)m.push(esc(shortSrc(e.src)));
@@ -431,7 +503,9 @@ function gitem(e){
     if(e.alt&&e.alt.length)nb=`<span class="nb">Next: ${e.alt.map(x=>`${link(x)} ${x.d>-0.5?`(same${x.e?" ±"+num(x.e):""})`:"("+sgn(x.d)+(x.e?" ±"+num(x.e):"")+")"}`).join(", ")}</span>`;
     else if(e.lock)nb=`<span class="nb">Set piece: changing it breaks the bonus</span>`;
   }
-  return `<div class="gi">${link(e)}${m.length||soon?`<span class="gm" title="${esc(e.src||"")}">${soon}${m.join(" · ")}</span>`:""}${nb}</div>`;
+  const {s,d}=want(e),n=s.length,raid=e.raid||d;
+  const cl=n?`<div class="cl"><button type="button" class="${wantCls(n,raid)}" aria-expanded="false" title="${raid?"Show which specs":FREE}">${n===1?"only this spec wants it":raid?wantText(n,d):`best for ${n} specs, not a raid drop`}</button>${n>=HOT?`<button type="button" class="og" aria-expanded="false">Other options</button>`:""}</div><div class="wx" hidden>${d?`<p class="mute">Comes from ${esc(d.n)}</p>`:""}${wantList(s)}</div>${n>=HOT?`<div class="ox" hidden>${optList(e)}</div>`:""}`:"";
+  return `<div class="gi"><span data-own="${esc(b.build)}" data-slot="${esc(e.s)}">${link(e)}</span>${m.length||soon?`<span class="gm" title="${esc(e.src||"")}">${soon}${m.join(" · ")}</span>`:""}${cl}${nb}</div>`;
 }
 function colHead(b,i){
   if(b.failed)return `<span class="bl">${esc(b.label)}</span><span class="bs">The simulation failed.</span>`;
@@ -476,7 +550,7 @@ function bisView(){
   const off=i=>i===st.col?"":" off";
   const rows=labels.map(l=>{
     const ids=bs.map(b=>cellIds(b,l)),diff=bs.length>1&&new Set(ids).size>1;
-    return `<tr><th class="sl" scope="row">${esc(l)}</th>${bs.map((b,i)=>{const r=(b.rows||[]).find(x=>x.l===l);return `<td class="${diff?"diff":""}${off(i)}">${r?r.found.map(gitem).join(""):""}</td>`}).join("")}</tr>`;
+    return `<tr><th class="sl" scope="row">${esc(l)}</th>${bs.map((b,i)=>{const r=(b.rows||[]).find(x=>x.l===l);return `<td class="${diff?"diff":""}${off(i)}">${r?r.found.map(e=>gitem(e,b)).join(""):""}</td>`}).join("")}</tr>`;
   }).join("");
   const tabs=bs.length>1?`<div class="btabs" role="group" aria-label="Build">${bs.map((b,i)=>`<button type="button" data-col="${i}" aria-pressed="${i===st.col}">${esc(b.label)}</button>`).join("")}</div>`:"";
   const tools=`<div class="tools"><label><input type="checkbox" id="tnext"${st.next?" checked":""}> Next best items</label><label><input type="checkbox" id="tsrc"${st.src?" checked":""}> Enchants and sources</label>${bs.length>1?`<span class="legend"><i></i>Slots where the builds differ</span>`:""}</div>`;
@@ -490,7 +564,7 @@ function bisSearch(q){
   for(const s of SPECS)for(const b of (S.specs[s.key]||[]))for(const r of b.rows||[])for(const e of r.found)if(fold(e.n).includes(q))out.push([e,s,b,r.l]);
   const by={};for(const x of out)(by[x[0].id]=by[x[0].id]||{e:x[0],u:[]}).u.push(x);
   const g=Object.values(by);
-  return `<div class="head"><h1>Search</h1><span class="sub">${g.length} item${g.length===1?"":"s"} in a best set</span></div><div class="res">${g.map(({e,u})=>`<div><span>${link(e)}</span><span class="chips">${u.map(([e,s,b,l])=>`<a class="pc sp" style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${s.key}">${si(s)}<b>${esc(b.label)}</b><i class="mute" style="font-weight:400">${esc(l)}</i></a>`).join("")}</span></div>`).join("")||`<p class="empty">No item in any spec's best set matches.</p>`}</div>`;
+  return `<div class="head"><h1>Search</h1><span class="sub">${g.length} item${g.length===1?"":"s"} in a best set</span></div><div class="res">${g.map(({e,u})=>`<div><span>${link(e)}<span class="cl"><span class="${wantCls(want(e).s.length,e.raid)}">${e.raid?wantText(want(e).s.length,want(e).d):`best for ${want(e).s.length} spec${want(e).s.length>1?"s":""}, not a raid drop`}</span></span></span><span class="chips">${u.map(([e,s,b,l])=>`<a class="pc sp" style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${s.key}">${si(s)}<b>${esc(b.label)}</b><i class="mute" style="font-weight:400">${esc(l)}</i></a>`).join("")}</span></div>`).join("")||`<p class="empty">No item in any spec's best set matches.</p>`}</div>`;
 }
 function drawBis(){
   sideBis();
@@ -711,8 +785,8 @@ route();
 <script>
 {
 const box=document.getElementById("tip"),root=box.attachShadow({mode:"open"});
-root.innerHTML=`<style>*{box-sizing:border-box;margin:0}:host{all:initial}.wrap{position:relative;padding-left:42px;max-width:calc(100vw - 16px)}i{position:absolute;left:0;top:0;width:36px;height:36px;border:1px solid #6d6d6d;border-radius:4px;background:#000 url(icons.jpg) no-repeat}.box{width:max-content;max-width:min(320px,calc(100vw - 58px));background:rgba(4,8,22,.95);border:1px solid #8b8b8b;border-radius:5px;box-shadow:0 2px 10px rgba(0,0,0,.6);padding:7px 9px;color:#fff;font:13px/1.4 Verdana,Arial,sans-serif;text-align:left;white-space:normal;overflow-wrap:break-word}table{border-collapse:collapse;width:100%}td,th{padding:0;vertical-align:top;font:inherit;text-align:left}th{text-align:right;padding-left:12px;white-space:nowrap}b{font-size:14px;font-weight:normal}.q{color:#ffd100}.q0{color:#9d9d9d}.q1{color:#fff}.q2{color:#1eff00}.q3{color:#0070dd}.q4{color:#a335ee}.q5{color:#ff8000}.moneygold::after{content:"g";color:#ffd100;margin:0 4px 0 1px}.moneysilver::after{content:"s";color:#c7c7cf;margin:0 4px 0 1px}.moneycopper::after{content:"c";color:#c8602c;margin-left:1px}</style><div class="wrap"><i></i><div class="box"></div></div>`;
-const ico=root.querySelector("i"),body=root.querySelector(".box");
+root.innerHTML=`<style>*{box-sizing:border-box;margin:0}:host{all:initial}.wrap{position:relative;padding-left:42px;max-width:calc(100vw - 16px)}i{position:absolute;left:0;top:0;width:36px;height:36px;border:1px solid #6d6d6d;border-radius:4px;background:#000 url(icons.jpg) no-repeat}.box{width:max-content;max-width:min(320px,calc(100vw - 58px));background:rgba(4,8,22,.95);border:1px solid #8b8b8b;border-radius:5px;box-shadow:0 2px 10px rgba(0,0,0,.6);padding:7px 9px;color:#fff;font:13px/1.4 Verdana,Arial,sans-serif;text-align:left;white-space:normal;overflow-wrap:break-word}table{border-collapse:collapse;width:100%}td,th{padding:0;vertical-align:top;font:inherit;text-align:left}th{text-align:right;padding-left:12px;white-space:nowrap}b{font-size:14px;font-weight:normal}.q{color:#ffd100}.q0{color:#9d9d9d}.q1{color:#fff}.q2{color:#1eff00}.q3{color:#0070dd}.q4{color:#a335ee}.q5{color:#ff8000}.x{margin-top:4px;line-height:1.35}.x:empty{display:none}.x .w{color:#ffd100;font-size:14px}.x .w2{color:#ffb15c}.x .w3{color:#ff8a3d;font-weight:bold}.x .h{margin-top:7px;color:#ffd100}.x .o{display:flex;justify-content:space-between;gap:12px;margin-top:2px}.x .o span+span{white-space:nowrap}.x .m{color:#a9a9b3;font-size:12px}.wrap.row{display:flex;gap:4px;align-items:flex-start;max-width:none}.wrap.row .x{margin-top:0}.moneygold::after{content:"g";color:#ffd100;margin:0 4px 0 1px}.moneysilver::after{content:"s";color:#c7c7cf;margin:0 4px 0 1px}.moneycopper::after{content:"c";color:#c8602c;margin-left:1px}</style><div class="wrap"><i></i><div class="box"></div><div class="box x"></div></div>`;
+const ico=root.querySelector("i"),body=root.querySelector(".box"),extra=root.querySelector(".x"),wrap=root.querySelector(".wrap");
 let T=null,loading=null,cur=null,touch=false,mx=0,my=0;
 const load=()=>loading||(loading=fetch("tips.json").then(r=>r.json()).then(d=>{T=d}).catch(()=>{T={}}));
 const idOf=el=>{if(el.dataset.tip)return el.dataset.tip;const m=/\/forever\/item=(\d+)/.exec(el.getAttribute("href")||"");return m&&m[1]};
@@ -720,9 +794,9 @@ const target=e=>e.target.closest&&e.target.closest('a[href*="/forever/item="],[d
 const place=()=>{const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;let x=mx+16,y=my+16;if(x+w>W-8)x=Math.max(8,mx-w-16);if(y+h>H-8)y=Math.max(8,H-h-8);box.style.left=x+"px";box.style.top=y+"px"};
 const show=(el,x,y)=>{const id=idOf(el);if(!id)return;cur=el;mx=x;my=y;
   load().then(()=>{if(cur!==el)return;const t=T[id];if(!t){hide();return}
-    body.innerHTML=t[3];
+    body.innerHTML=t[3];extra.innerHTML=window.tipExtra?window.tipExtra(el):"";wrap.classList.remove("row");
     if(t[2]>=0){ico.style.display="";ico.style.backgroundPosition=`-${(t[2]%32)*36}px -${Math.floor(t[2]/32)*36}px`}else ico.style.display="none";
-    box.classList.add("on");place()})};
+    box.classList.add("on");if(box.offsetHeight>innerHeight-16&&innerWidth>720)wrap.classList.add("row");place()})};
 const hide=()=>{cur=null;box.classList.remove("on")};
 document.addEventListener("pointerover",e=>{if(e.pointerType==="touch")return;const el=target(e);if(el&&el!==cur)show(el,e.clientX,e.clientY);else if(!el&&cur)hide()});
 document.addEventListener("pointermove",e=>{if(cur&&e.pointerType!=="touch"){mx=e.clientX;my=e.clientY;place()}});
