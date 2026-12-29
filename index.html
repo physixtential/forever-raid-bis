@@ -43,6 +43,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .pc .si{--s:16px;margin-inline-end:2px;align-self:center}
 h1 .si{--s:30px;margin-inline-end:10px;vertical-align:-5px}
 h3 .si{--s:22px;margin-inline-end:8px}
+.side .olds{margin-top:18px;padding-top:4px;border-top:1px solid var(--mute)}.side .olds .sp,.side .olds .cls{opacity:.7}
 .side .cls{color:var(--c);font:700 13px "Source Sans 3",sans-serif;margin:10px 8px 0}
 .side .sp{padding-inline-start:12px}
 .side a .si{margin-inline-end:2px}
@@ -51,6 +52,7 @@ main{padding:14px 20px 40px;max-width:1500px}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 10px}
 .head h1{font:700 clamp(20px,2.4vw,26px)/1.15 Cinzel,serif;margin:0;color:var(--cc)}
 .head .sub{color:var(--mute);font-size:14px}
+.offl{margin:8px 0 12px;padding:10px 14px;border:1px solid var(--warn);border-left-width:4px;border-radius:4px;max-width:75ch}.offl b{color:var(--warn)}
 .empty{color:var(--mute);font-style:italic;padding:16px 0}
 /* loot rows */
 .drops{border-top:1px solid var(--line)}
@@ -264,12 +266,13 @@ button.ct,.og{cursor:pointer}button.ct:hover,.og:hover{border-color:var(--ink)}
 <li><b>± after a number:</b> how far the true value could be from it (two standard errors). On an item's value or a next-best gap it is the error of the difference between two sims that use the same 12,500 fights, so a gap smaller than its ± is a tie. On a set's DPS it is the error of that set's average over the 12,500 fights.</li>
 <li><b>PvP gear</b> is left out of the sets. Where swapping one PvP item into a set adds DPS, the spec page says so under its title.</li>
 <li><b>Next best:</b> the two best other items for a slot and how much DPS each gives up, each tried in the full set one at a time. Slots holding a set piece whose bonus is active show none, since changing them breaks the bonus.</li>
-<li><b>"12 specs want this":</b> how many of the 21 DPS specs have the item in a best set. A spec counts once, however many of its builds use it. Orange means 4 or more specs want the same raid drop, solid orange 8 or more. Tier pieces count every spec that wants the same token. Click it to see which specs.</li>
+<li><b>"5 specs want this":</b> how many of the DPS specs our team plays have the item in a best set. A spec counts once, however many of its builds use it. Orange means 4 or more specs want the same raid drop, solid orange 5 or more. Tier pieces count every spec that wants the same token. Click it to see which specs.</li>
 <li><b>Other options:</b> on items 4 or more specs want, what else comes close: up to five items within 10 DPS, or the two closest, each with how many specs have it as their own best. Pointing at any item in a set shows the same for that build.</li>
 <li><b>Allowed gear:</b> rare quality or better, from a WoW Forever source open to Alliance and the class, including the raid tier 1 gloves and legs (item level 70 and 72), though no boss has been seen dropping their tokens yet (marked "raid version may not be available yet"). Each class's tier 1 shoulders, gloves, legs and boots also have a crafted version: item level 60, made with Blacksmithing, Leatherworking or Tailoring at 300, counting toward the same set bonus, but only one crafted tier piece can be worn at a time (two with the Rousing Seed Pod). The simulation tries those too; no best set ends up wearing one. Items a spec's professions can't use or make are left out. No PvP gear and no items with random stats.</li>
 </ul>
 <h2>Simulation settings</h2>
 <ul>
+<li><b>Specs no longer updated:</b> a spec nobody on our team plays keeps its last results, and its page says so at the top. Raid loot, the stats page and the counts of how many specs want an item leave it out.</li>
 <li>WoWSims Forever <span data-f="ver"></span>, run with the same bulk simulator WoWSims' website uses, over 12,500 fights per set at level 60, using WoWSims' preset talents, rotation, buffs, consumables and professions for each spec. Procs, on-use effects and set bonuses all count.</li>
 <li>One boss with no creature type, in Hyjal Summit's terrain (forest and mountains), so items that only work against one type (Humanoid, Dragonkin…), in other places (haunted, caves, snow…), at night or in water get no credit in the sets. Each spec page lists those that add 1% or more DPS when their bonus works, under "Situational items".</li>
 <li>Alliance only. Druids use High Order Skyborne. Specs whose website default is a Horde race use Night Elf (hunter), Dwarf (shaman) or Human (warlock, warrior).</li>
@@ -288,6 +291,13 @@ const SPECS=[["WARRIOR","arms","Arms"],["WARRIOR","fury","Fury"],["PALADIN","ret
 SPECS.forEach((x,i)=>x.i=i);
 const SK=k=>SPECS.find(x=>x.key===k);
 const si=(x,cls="")=>x?`<span class="si${cls}" style="--i:${x.i};--c:${CLASS[x.c][1]}" aria-hidden="true"></span>`:"";
+const isOff=s=>!!(S&&S.offline&&S.offline.specs.includes(s.key));  // nobody on the team plays it (scripts/offline.py)
+// A spec menu: the specs we play by class, then the others in their own section at the bottom.
+function specMenu(item){
+  const part=ss=>{let h="",last=null;for(const s of ss){if(s.c!==last){last=s.c;h+=`<div class="cls" style="--c:${CLASS[s.c][1]}">${CLASS[s.c][0]}</div>`}h+=item(s)}return h};
+  const old=SPECS.filter(isOff);
+  return part(SPECS.filter(s=>!isOff(s)))+(old.length?`<div class="olds"><h3>No longer updated</h3>${part(old)}</div>`:"");
+}
 let BSP=null;
 const bspec=b=>{if(!BSP&&S){BSP={};for(const [k,v] of Object.entries(S.specs))for(const x of v)BSP[x.build]=SK(k)}return BSP&&BSP[b]};
 const FULL=30;
@@ -310,14 +320,14 @@ const bossName=b=>b==="boss not documented"?"Boss not known":b;
 const W=g=>Math.max(4,Math.min(100,g/FULL*100)).toFixed(0)+"%";
 
 /* ---------- how many specs want an item, and what else comes close ---------- */
-const HOT=4,HOT2=8;  // specs wanting an item: from HOT on it stands out and lists its other options, from HOT2 on more so
+const HOT=4,HOT2=5;  // specs wanting an item: from HOT on it stands out and lists its other options, from HOT2 on more so
 const OUT=/may not be available yet/;
 let IDX=null;  // {item id: {e: an entry of it, b: Set of builds with it in their best set}}, and each build's entries
 const idx=()=>{
   if(IDX||!S)return IDX;
   IDX={};
   const at=e=>IDX[e.id]=IDX[e.id]||{e,b:new Set()};
-  for(const bs of Object.values(S.specs))for(const b of bs)for(const r of b.rows||[])for(const e of r.found){at(e).b.add(b.build);for(const x of [...e.alt||[],...e.more||[]])at(x)}
+  for(const [k,bs] of Object.entries(S.specs))for(const b of bs)for(const r of b.rows||[])for(const e of r.found){const x=at(e);if(!isOff(SK(k)))x.b.add(b.build);for(const x of [...e.alt||[],...e.more||[]])at(x)}
   return IDX;
 };
 const entries=b=>{const k=bspec(b),x=k&&S.specs[k.key].find(y=>y.build===b);return x?(x.rows||[]).flatMap(r=>r.found):[]};
@@ -328,7 +338,7 @@ function want(e){const d=dropOf(e),x=idx()&&IDX[e.id];return {d,s:specsOf(d?Obje
 const wantText=(n,d)=>{const t=d?(/^Head of/.test(d.n)?" its quest item":" its token"):" this";return n===1?`1 spec wants${t}`:`${n} specs want${t}`};
 const wantCls=(n,raid)=>"ct"+(raid?n>=HOT2?" c3":n>=HOT?" c2":"":"");
 const FREE="Not a raid drop, so specs don't compete for it in a raid";
-const alsoFor=x=>{const {s,d}=want(x),n=s.length;return !n?"not best for any spec":d?wantText(n,d).replace(" its "," the "):`best for ${n} spec${n>1?"s":""}`};  // who else is after an option
+const alsoFor=x=>{const {s,d}=want(x),n=s.length;return !n?"not best for any of our specs":d?wantText(n,d).replace(" its "," the "):`best for ${n} spec${n>1?"s":""}`};  // who else is after an option
 const options=e=>[...e.alt||[],...e.more||[]];
 const gap=x=>(Math.abs(x.d)<0.05?"±0":sgn(x.d))+(x.e?" ±"+num(x.e):"");
 const noOpt=e=>e.lock?"Set piece: changing it breaks the set bonus.":e.part?"One-handed weapons haven't been tried in this off hand yet, so there's no reliable list.":options(e).length?"":"No other option on record.";
@@ -342,7 +352,7 @@ window.tipExtra=el=>{
   if(st.mode!=="bis"||!idx())return "";
   const m=/item=(\d+)/.exec(el.getAttribute("href")||""),x=m&&IDX[m[1]];if(!x)return "";
   const own=el.closest("[data-own]"),e=own?entries(own.dataset.own).find(y=>y.s===own.dataset.slot)||x.e:x.e,{s,d}=want(e);
-  let h=`<div class="w${e.raid||d?s.length>=HOT2?" w3":s.length>=HOT?" w2":"":""}">${s.length?wantText(s.length,d):"In no spec's best set"}</div>`;
+  let h=`<div class="w${e.raid||d?s.length>=HOT2?" w3":s.length>=HOT?" w2":"":""}">${s.length?wantText(s.length,d):"Not in the best set of a spec we play"}</div>`;
   if(s.length)h+=`<div>${s.map(y=>`<span style="color:${CLASS[y.c][1]}">${esc(y.n)}</span>`).join(", ")}</div>`;
   if(own){
     if(!e.raid&&!d)h+=`<div class="m">Not a raid drop</div>`;
@@ -385,7 +395,7 @@ function detail(it){
   const sp=(b,t)=>`<span>${si(bspec(b))}${esc(bname(b))}${it.pc&&it.pc[b]?` <span class="mute">${esc(it.pc[b])}</span>`:""}<em>${t}</em></span>`;
   if(bis.length)h+=`<h4>In these specs' best sets (DPS lost without it)</h4><div class="allp">${bis.map(([b,v])=>sp(b,(v<0.5?"about 0":"+"+num(v))+pm(it.we,b))).join("")}</div>`;
   if(near.length)h+=`<h4>${bis.length?"Other specs":"Closest specs"} (DPS short of their best set with it)</h4><div class="allp">${near.map(([b,v])=>sp(b,"−"+num(Math.abs(v))+pm(it.de,b))).join("")}</div>`;
-  if(!bis.length&&!near.length)h+=`<h4>Specs</h4><p class="mute" style="margin:0">${(it.u||[]).length?"Not close to any DPS spec's best set.":"No DPS spec can wear it."} Free for tanks, healers or off-spec.</p>`;
+  if(!bis.length&&!near.length)h+=`<h4>Specs</h4><p class="mute" style="margin:0">${(it.u||[]).length?"Not close to the best set of any DPS spec we play.":"No DPS spec we play can wear it."} Free for tanks, healers or off-spec.</p>`;
   h+=`<h4>Drops from</h4><p class="mute" style="margin:0">${esc(bossName(it.boss))}</p>`;
   if(it.al&&it.al.length)h+=`<h4>Turns into</h4><p class="mute" style="margin:0">${it.al.map(esc).join(", ")}</p>`;
   return h;
@@ -394,7 +404,7 @@ function dropOptions(it){  // each build's other options for the slot this drop 
   return bisOf(it).map(([b])=>{const e=entries(b).find(x=>x.id===it.id||(it.pc&&it.pc[b]===x.n));return e?`<div class="ob"><span>${si(bspec(b))} ${esc(bname(b))}</span>${optList(e)}</div>`:""}).join("");
 }
 function dropRow(it,showRaid){
-  const chips=specChips(it)||`<span class="none2">Not in any DPS spec's best set${(it.u||[]).length?"":"; no DPS spec can wear it"}</span>`;
+  const chips=specChips(it)||`<span class="none2">Not in the best set of any DPS spec we play${(it.u||[]).length?"":"; none of them can wear it"}</span>`;
   const extra=Object.keys(it.w).length-6;
   return `<div class="drop"><div class="di">${link(it)}<span class="sub">${subline(it,showRaid)}</span></div><div class="chips">${chips}</div><div class="btns">${S&&specsOf(Object.keys(it.w)).length>=HOT?`<button type="button" class="og" aria-expanded="false">Other options</button>`:""}<button type="button" class="tg" aria-expanded="false">${extra>0?`All ${Object.keys(it.w).length} builds`:"Details"}</button></div><div class="dx">${detail(it)}</div>${S&&specsOf(Object.keys(it.w)).length>=HOT?`<div class="ox" hidden><p class="mute">What each build could wear instead, and the DPS it gives up</p>${dropOptions(it)}</div>`:""}</div>`;
 }
@@ -407,7 +417,7 @@ const specBuilds=k=>S&&S.specs[k]?S.specs[k].map(b=>b.build).filter(b=>L.builds[
 const forSpec=(it,k)=>specBuilds(k).some(b=>b in it.w);
 function sideLoot(){
   const pool=L.items.filter(inPool);
-  let h=`<h3>Raid</h3>`+RAIDS.map(([k,n])=>{const c=L.all.filter(x=>x.raid===n&&isBis(x)).length;return `<a href="#${k}-loot" aria-current="${st.raid===k}">${esc(n)}<span class="n" title="${c} drops are in at least one DPS spec's best set">${c}</span></a>`}).join("");
+  let h=`<h3>Raid</h3>`+RAIDS.map(([k,n])=>{const c=L.all.filter(x=>x.raid===n&&isBis(x)).length;return `<a href="#${k}-loot" aria-current="${st.raid===k}">${esc(n)}<span class="n" title="${c} drops are in the best set of at least one DPS spec we play">${c}</span></a>`}).join("");
   h+=`<h3>Loot</h3><a href="#${R()}" aria-current="${st.lview==="all"}">All drops<span class="n">${L.items.filter(isBis).length}</span></a><a href="#${R()}/pool" aria-current="${st.lview==="pool"}">Tonight's pool<span class="n${pool.length?" hot":""}">${pool.length||""}</span></a>`;
   if(S){
     h+=`<h3>Specs${pool.length?" (BiS drops in pool)":" (BiS drops)"}</h3>`+SPECS.filter(s=>specBuilds(s.key).length).map(s=>{const c=(pool.length?pool:L.items).filter(x=>forSpec(x,s.key)).length;return `<a href="#${R()}/s/${s.key}" aria-current="${st.lview==="spec"&&st.lspec===s.key}">${si(s)}${esc(s.n)} ${esc(CLASS[s.c][0])}<span class="n">${c||""}</span></a>`}).join("");
@@ -422,8 +432,8 @@ const scaleNote=`<span class="scale">Bar = DPS the item is worth in that spec's 
 function allView(){
   const its=[...L.items].sort((a,b)=>specScore(b)-specScore(a));
   const yes=its.filter(isBis),no=its.filter(x=>!isBis(x));
-  return `<div class="head"><h1>${esc(RN(st.raid))} loot</h1><span class="sub">${yes.length} drops are in at least one DPS spec's best set · check what dropped to build tonight's pool</span>${scaleNote}</div>
-<div class="drops">${yes.map(x=>dropRow2(x,false)).join("")}</div>${no.length?`<details class="more"><summary>${no.length} drops aren't in any DPS spec's best set</summary><div class="drops">${no.map(x=>dropRow2(x,false)).join("")}</div></details>`:""}`;
+  return `<div class="head"><h1>${esc(RN(st.raid))} loot</h1><span class="sub">${yes.length} drops are in the best set of at least one DPS spec we play · check what dropped to build tonight's pool</span>${scaleNote}</div>
+<div class="drops">${yes.map(x=>dropRow2(x,false)).join("")}</div>${no.length?`<details class="more"><summary>${no.length} drops aren't in the best set of any DPS spec we play</summary><div class="drops">${no.map(x=>dropRow2(x,false)).join("")}</div></details>`:""}`;
 }
 function poolView(){
   const its=L.items.filter(inPool).sort((a,b)=>specScore(b)-specScore(a));
@@ -438,6 +448,7 @@ function poolView(){
 }
 function specView(k){
   const s=SPECS.find(x=>x.key===k),bs=specBuilds(k);
+  if(isOff(s))return `<div class="head" style="--cc:${CLASS[s.c][1]}"><h1>${si(s)}${esc(s.n)} ${esc(CLASS[s.c][0])}</h1></div>${offLine(s)}<p>Raid loot only counts the specs we play. <a href="#${s.key}">See its last simulated set</a>.</p>`;
   const rows=L.items.filter(x=>bs.some(b=>b in x.w||(b in x.d&&x.d[b]>=-NEAR)));
   const score=x=>Math.max(...bs.map(b=>b in x.w?1000+(x.w[b]??0):b in x.d?x.d[b]:-1e9));
   rows.sort((a,c)=>(inPool(c)-inPool(a))||score(c)-score(a));
@@ -483,13 +494,10 @@ $("main").addEventListener("click",e=>{
 
 /* ---------- BiS sets ---------- */
 function sideBis(){
-  let h="",last=null;
-  for(const s of SPECS){
-    if(s.c!==last){last=s.c;h+=`<div class="cls" style="--c:${CLASS[s.c][1]}">${CLASS[s.c][0]}</div>`}
+  $("side").innerHTML=specMenu(s=>{
     const bs=S&&S.specs[s.key],n=bs?bs.length:0;
-    h+=`<a class="sp" href="#${s.key}" aria-current="${st.spec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n>1?n+" builds":""}</span></a>`;
-  }
-  $("side").innerHTML=h;
+    return `<a class="sp" href="#${s.key}" aria-current="${st.spec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n>1?n+" builds":""}</span></a>`;
+  });
 }
 const shortSrc=s=>/^T1 token:.*may not be available yet/.test(s||"")?"raid token: no boss seen dropping it yet · a crafted item level 60 version exists":s||"";
 function gitem(e,b){
@@ -504,7 +512,7 @@ function gitem(e,b){
     else if(e.lock)nb=`<span class="nb">Set piece: changing it breaks the bonus</span>`;
   }
   const {s,d}=want(e),n=s.length,raid=e.raid||d;
-  const cl=n?`<div class="cl"><button type="button" class="${wantCls(n,raid)}" aria-expanded="false" title="${raid?"Show which specs":FREE}">${n===1?"only this spec wants it":raid?wantText(n,d):`best for ${n} specs, not a raid drop`}</button>${n>=HOT?`<button type="button" class="og" aria-expanded="false">Other options</button>`:""}</div><div class="wx" hidden>${d?`<p class="mute">Comes from ${esc(d.n)}</p>`:""}${wantList(s)}</div>${n>=HOT?`<div class="ox" hidden>${optList(e)}</div>`:""}`:"";
+  const cl=n?`<div class="cl"><button type="button" class="${wantCls(n,raid)}" aria-expanded="false" title="${raid?"Show which specs":FREE}">${n===1&&s[0]===bspec(b.build)?"only this spec wants it":raid?wantText(n,d):`best for ${n} spec${n>1?"s":""}, not a raid drop`}</button>${n>=HOT?`<button type="button" class="og" aria-expanded="false">Other options</button>`:""}</div><div class="wx" hidden>${d?`<p class="mute">Comes from ${esc(d.n)}</p>`:""}${wantList(s)}</div>${n>=HOT?`<div class="ox" hidden>${optList(e)}</div>`:""}`:"";
   return `<div class="gi"><span data-own="${esc(b.build)}" data-slot="${esc(e.s)}">${link(e)}</span>${m.length||soon?`<span class="gm" title="${esc(e.src||"")}">${soon}${m.join(" · ")}</span>`:""}${cl}${nb}</div>`;
 }
 function colHead(b,i){
@@ -542,7 +550,7 @@ function bisView(){
   const s=SPECS.find(x=>x.key===st.spec)||SPECS[1];st.spec=s.key;
   document.documentElement.style.setProperty("--cc",CLASS[s.c][1]);
   const bs=(S&&S.specs[s.key])||[];
-  const title=`<div class="head"><h1>${si(s)}${esc(s.n)} ${CLASS[s.c][0]}</h1><span class="sub">${bs.length>1?bs.length+" builds side by side":""}</span></div>`+simLine(bs)+pvpLine(bs)+lastChange(s.key);
+  const title=`<div class="head"><h1>${si(s)}${esc(s.n)} ${CLASS[s.c][0]}</h1><span class="sub">${bs.length>1?bs.length+" builds side by side":""}</span></div>`+offLine(s)+simLine(bs)+pvpLine(bs)+lastChange(s.key);
   if(!bs.length)return title+`<p class="empty">No results for this spec.</p>`;
   if(st.col>=bs.length)st.col=0;
   const labels=[];for(const b of bs)for(const r of b.rows||[])if(!labels.includes(r.l))labels.push(r.l);
@@ -561,10 +569,10 @@ ${bs.some(b=>b.cfg)?`<details class="more cfg"><summary>Sim settings</summary><d
 }
 function bisSearch(q){
   const out=[];
-  for(const s of SPECS)for(const b of (S.specs[s.key]||[]))for(const r of b.rows||[])for(const e of r.found)if(fold(e.n).includes(q))out.push([e,s,b,r.l]);
+  for(const s of [...SPECS].sort((a,b)=>isOff(a)-isOff(b)))for(const b of (S.specs[s.key]||[]))for(const r of b.rows||[])for(const e of r.found)if(fold(e.n).includes(q))out.push([e,s,b,r.l]);
   const by={};for(const x of out)(by[x[0].id]=by[x[0].id]||{e:x[0],u:[]}).u.push(x);
   const g=Object.values(by);
-  return `<div class="head"><h1>Search</h1><span class="sub">${g.length} item${g.length===1?"":"s"} in a best set</span></div><div class="res">${g.map(({e,u})=>`<div><span>${link(e)}<span class="cl"><span class="${wantCls(want(e).s.length,e.raid)}">${e.raid?wantText(want(e).s.length,want(e).d):`best for ${want(e).s.length} spec${want(e).s.length>1?"s":""}, not a raid drop`}</span></span></span><span class="chips">${u.map(([e,s,b,l])=>`<a class="pc sp" style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${s.key}">${si(s)}<b>${esc(b.label)}</b><i class="mute" style="font-weight:400">${esc(l)}</i></a>`).join("")}</span></div>`).join("")||`<p class="empty">No item in any spec's best set matches.</p>`}</div>`;
+  return `<div class="head"><h1>Search</h1><span class="sub">${g.length} item${g.length===1?"":"s"} in a best set</span></div><div class="res">${g.map(({e,u})=>`<div><span>${link(e)}<span class="cl"><span class="${wantCls(want(e).s.length,e.raid)}">${!want(e).s.length?"not best for any spec we play":e.raid?wantText(want(e).s.length,want(e).d):`best for ${want(e).s.length} spec${want(e).s.length>1?"s":""}, not a raid drop`}</span></span></span><span class="chips">${u.map(([e,s,b,l])=>`<a class="pc sp${isOff(s)?" near":""}"${isOff(s)?` title="No longer updated: nobody on our team plays it"`:""} style="--c:${CLASS[s.c][1]};--w:0%;text-decoration:none" href="#${s.key}">${si(s)}<b>${esc(b.label)}</b><i class="mute" style="font-weight:400">${esc(l)}</i></a>`).join("")}</span></div>`).join("")||`<p class="empty">No item in any spec's best set matches.</p>`}</div>`;
 }
 function drawBis(){
   sideBis();
@@ -593,12 +601,11 @@ function chBuild(b){
 function chSpec(k,bs){const s=specOf(k);const c=s?CLASS[s.c][1]:"#888";return `<div class="cs" style="--c:${c}"><h3>${si(s)}${s?esc(s.n)+" "+CLASS[s.c][0]:esc(k)}</h3>${bs.map(chBuild).join("")}</div>`}
 function sideChanges(){
   const cnt=k=>C?C.entries.filter(e=>e.specs[k]).length:0;
-  let h=`<h3>Show</h3><a href="#changes" aria-current="${!st.chspec}">All specs<span class="n">${C?C.entries.length:""}</span></a>`,last=null;
-  for(const s of SPECS){
-    if(s.c!==last){last=s.c;h+=`<div class="cls" style="--c:${CLASS[s.c][1]}">${CLASS[s.c][0]}</div>`}
+  let h=`<h3>Show</h3><a href="#changes" aria-current="${!st.chspec}">All specs<span class="n">${C?C.entries.length:""}</span></a>`;
+  h+=specMenu(s=>{
     const n=cnt(s.key);
-    h+=`<a class="sp" href="#changes/${s.key}" aria-current="${st.chspec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n||""}</span></a>`;
-  }
+    return `<a class="sp" href="#changes/${s.key}" aria-current="${st.chspec===s.key}">${si(s)}${esc(s.n)}<span class="n">${n||""}</span></a>`;
+  });
   $("side").innerHTML=h;
 }
 function drawChanges(){
@@ -629,6 +636,11 @@ function simLine(bs){
   const ok=[...g.values()].every(({t})=>t.simmed.ver===T.newest&&!t.newer)&&!notes.length;
   return `<p class="simd${ok?" ok":""}">${parts.map(p=>p[0].toUpperCase()+p.slice(1)).join(". ")}.${notes.length?" Note: "+notes.map(esc).join("; ")+".":""}</p>`;
 }
+// Specs nobody in the raid plays keep their last results, with this note on top (scripts/offline.py).
+function offLine(s){
+  if(!isOff(s))return "";const o=S.offline;
+  return `<p class="offl"><b>This page is no longer updated.</b> Nobody on our team plays ${esc(s.n)} ${esc(CLASS[s.c][0])} right now, so its results stay as they were on ${fdate(o.since)}. Updates start again when someone on the team uses this spec.</p>`;
+}
 function pvpLine(bs){
   const w=bs.filter(b=>b.pvp&&b.pvp.length);
   if(!w.length)return "";
@@ -652,7 +664,7 @@ const bar=(l,v,w,o={})=>`<div class="sb${o.cls||""}"><span class="l">${l}</span>
 const SRC=[["Hyjal Summit",/Hyjal Summit/],["The Barrow Deeps",/Barrow Deeps/],["Onyxia's Lair",/Onyxia's Lair/],["Crafted",/^crafted/],["Vendor or reputation",/^vendor/],["Dungeon boss",/^drop/],["Quest",/^quest/],["World drop",/^world/]];
 function statData(){
   const B=[];
-  for(const s of SPECS)for(const b of S.specs[s.key]||[])if(b.dps!=null)B.push({...b,s,cn:CLASS[s.c][0],cc:CLASS[s.c][1]});
+  for(const s of SPECS)if(!isOff(s))for(const b of S.specs[s.key]||[])if(b.dps!=null)B.push({...b,s,cn:CLASS[s.c][0],cc:CLASS[s.c][1]});
   B.sort((a,b)=>b.dps-a.dps);
   const E=B.flatMap(b=>b.rows.flatMap(r=>r.found.map(e=>({b,l:r.l,e}))));
   const seen=new Set();
@@ -703,7 +715,7 @@ function statsView(){
   const sp=Object.values(cb).map(v=>[v[0],v[v.length-1]]).sort((a,b)=>(b[0].dps-b[1].dps)-(a[0].dps-a[1].dps))[0];
   const ci=B.findIndex(b=>CASTER.test(b.cn)||CASTER.test(b.label)),flat=B.filter(b=>gain(b)<1.5);
   const gaps=Object.values(gp).flat(),close=gaps.filter(x=>x.d<1).length,blue=E.filter(x=>x.e.q===3).length,green=E.filter(x=>x.e.q===2);
-  const ch=C?C.entries.flatMap(e=>Object.values(e.specs).flat().filter(b=>b.old!=null&&b.new!=null).map(b=>({...b,t:e.title}))).sort((a,b)=>(b.new-b.old)-(a.new-a.old))[0]:null;
+  const ch=C?C.entries.flatMap(e=>Object.entries(e.specs).filter(([k])=>SK(k)&&!isOff(SK(k))).flatMap(([,v])=>v).filter(b=>b.old!=null&&b.new!=null).map(b=>({...b,t:e.title}))).sort((a,b)=>(b.new-b.old)-(a.new-a.old))[0]:null;
   const chp=ch&&prio.find(p=>p.b.build===ch.build);
   h+=`<section><h2>Surprises</h2><ul class="facts" style="margin-top:8px">
 <li><b>${esc(sp[0].cn)} builds are ${num(sp[0].dps-sp[1].dps,0)} DPS apart</b>${esc(sp[0].label)} does ${int(sp[0].dps)} and ${esc(sp[1].label)} ${int(sp[1].dps)}, the widest gap inside one class.</li>
